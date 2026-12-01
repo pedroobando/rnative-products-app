@@ -1,56 +1,347 @@
-# Welcome to your Expo app 👋
+# Products App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil de catálogo de productos construida con **Expo SDK 58**, **Expo Router** y **TypeScript**, siguiendo una arquitectura por capas (*core / presentation / app*).
 
-## Get started
+> Proyecto del curso de React Native. Estado actual: **en desarrollo** (autenticación, tema y estructura base).
+> Incluye además el setup del **asistente de IA** que mantiene el código (pi + OpenCode Zen) → [🤖 Asistente de IA](#-asistente-de-ia-pi--opencode-zen).
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## ⚙️ Esta aplicación se ejecuta con Bun
 
-2. Start the app
+Este proyecto es un proyecto **Bun**. El único lockfile es `bun.lock`.
 
-   ```bash
-   npx expo start
-   ```
+| Acción | Comando |
+| --- | --- |
+| Instalar dependencias | `bun install` |
+| Ejecutar un script | `bun run start` |
+| Ejecutar un binario suelto | `bunx expo-doctor` |
+| Instalar una dependencia de Expo | `bunx expo install <pkg>` |
+| EAS CLI | `bunx eas-cli build` |
 
-In the output, you'll find options to open the app in a
+Reglas:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Todos los comandos del proyecto se ejecutan con `bun` (scripts) o `bunx` (binarios sueltos).
+- No generes ni modifiques lockfiles distintos de `bun.lock`.
+- Bun (v1.3.11) está instalado en `/home/pedro/.bun/bin/bun`. Si no está en el PATH:
+  ```bash
+  export BUN_INSTALL="$HOME/.bun"
+  export PATH="$BUN_INSTALL/bin:$PATH"
+  ```
+- Node.js 20 LTS o superior solo es necesario como runtime alternativo; la gestión de dependencias y de binarios se hace con Bun.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## ⚠️ Antes de arrancar: configura el `.env`
 
-When you're ready, run:
+El repositorio **no** incluye el archivo `.env` (está en `.gitignore`). Debes crearlo a partir de la plantilla:
 
 ```bash
-npm run reset-project
+cp .env.template .env
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`.env.template` contiene las variables con valores de ejemplo:
 
-### Other setup steps
+```bash
+EXPO_PUBLIC_STAGE=dev
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+EXPO_PUBLIC_API_URL=dev
+EXPO_PUBLIC_API_URL_IOS=http://localhost:3000/api
+EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
+```
 
-## Learn more
+**Actualiza las direcciones IP / URLs** de `.env` a las de tu entorno:
 
-To learn more about developing your project with Expo, look at the following resources:
+- `EXPO_PUBLIC_API_URL_IOS` → `http://localhost:3000/api` funciona en el **simulador de iOS**.
+- `EXPO_PUBLIC_API_URL_ANDROID` → **cambia `192.168.1.104` por la IP local de tu máquina** (la del router, no la de Docker/VirtualBox). Consíguela con:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+  ```bash
+  hostname -I | awk '{print $1}'      # Linux
+  ipconfig getifaddr en0             # macOS
+  ```
 
-## Join the community
+  Ejemplo: `EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.57:3000/api`
 
-Join our community of developers creating universal apps.
+- En **dispositivo físico** (Android o iOS) usa siempre la IP de tu máquina en la red local, no `localhost`.
+- `EXPO_PUBLIC_API_URL` es el valor por defecto; `..._IOS` y `..._ANDROID` sobrescriben según plataforma.
+- Tras cambiar `.env`, **reinicia el dev server** (`bun run start`) para que se apliquen los valores.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> El `.env` local nunca se sube al repositorio; cuando actualices IPs para tu máquina, edita **solo** `.env`, no `.env.template` (la plantilla se mantiene con valores genéricos para el resto del equipo).
+
+---
+
+## Stack
+
+| Tecnología | Versión | Uso |
+| --- | --- | --- |
+| Expo | `~58.1.0` | Runtime y toolchain |
+| Expo Router | `~58.0.33` | Navegación con file-based routing |
+| React Native | `0.88.1` | Runtime móvil |
+| React | `19.3.0` | UI |
+| TypeScript | `~6.0.3` | Tipado estricto (`strict: true`) |
+| Zustand | `^5.1.0` | Estado global (auth) |
+| Axios | `^1.21.1` | Cliente HTTP |
+| Reanimated | `4.7.1` | Animaciones |
+| expo-image / expo-font / expo-glass-effect / @expo/ui | `~58` | UI y assets |
+
+- Gestor de paquetes: **Bun** (existe `bun.lock`).
+- React Compiler y Typed Routes habilitados (`app.json` → `experiments`).
+
+---
+
+## Requisitos previos
+
+- [Bun](https://bun.sh) 1.x — **gestor de paquetes y runtime de comandos de este proyecto** (`bun install`, `bunx`)
+- [Node.js](https://nodejs.org) 20 LTS o superior (solo como runtime alternativo)
+- Expo Go **o** un development build (al usar librerías nativas como `expo-glass-effect` / Reanimated 4)
+- Xcode (iOS) / Android Studio (Android) solo si vas a compilar nativo
+
+---
+
+## Instalación
+
+```bash
+bun install
+```
+
+> Ejecuta siempre los comandos con `bun` / `bunx`.
+
+Crea el `.env` desde la plantilla y **actualiza las URLs/IPs** a las de tu máquina:
+
+```bash
+cp .env.template .env
+```
+
+Detalle en [Antes de arrancar](#️-antes-de-arrancar-configura-el-env).
+
+---
+
+## Scripts
+
+```bash
+bun run start      # Metro / dev server (equivalente a `expo start`)
+bun run android   # Abre en emulador Android
+bun run ios       # Abre en simulador iOS
+bun run web       # Abre en navegador (salida "server")
+bun run lint      # ESLint (expo lint)
+```
+
+Comandos adicionales recomendados:
+
+```bash
+bunx expo-doctor            # Diagnóstico de dependencias y configuración
+bunx tsc --noEmit           # Typecheck
+bunx expo install <pkg>     # Instalar paquetes compatibles con el SDK
+```
+
+> ⚠️ Usa siempre `bunx expo install` en lugar de `bun add` para dependencias de Expo: resuelve las versiones compatibles con el SDK instalado.
+
+---
+
+## Variables de entorno
+
+Archivo `.env` (ignorado por git), generado desde `.env.template`:
+
+```bash
+EXPO_PUBLIC_STAGE=dev
+
+EXPO_PUBLIC_API_URL=dev
+EXPO_PUBLIC_API_URL_IOS=http://localhost:3000/api
+EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
+```
+
+- Las variables con prefijo `EXPO_PUBLIC_` son visibles en el bundle cliente.
+- `EXPO_PUBLIC_API_URL_IOS` apunta a `localhost` del simulador; en dispositivo físico usa la IP de tu máquina en la red local (`EXPO_PUBLIC_API_URL_ANDROID`).
+- **Cambia la IP de ejemplo por la de tu entorno** y reinicia el dev server.
+
+---
+
+## Estructura del proyecto
+
+```
+.
+├── app.json                     # Config Expo: plugins (router, splash, font), experiments
+├── AGENTS.md                    # Instrucciones del repo para agentes de IA
+├── .claude/settings.json        # Plugin oficial de Expo para Claude
+└── src/
+    ├── app/                         # Rutas (Expo Router) — cada archivo es una pantalla
+    │   ├── _layout.tsx              # Layout raíz: fuentes, splash, ThemeProvider
+    │   ├── auth/
+    │   │   ├── login/index.tsx      # Pantalla de login
+    │   │   └── register/index.tsx   # Pantalla de registro (placeholder)
+    │   └── (products-app)/
+    │       ├── _layout.tsx          # Guard de sesión: checkStatus() + Redirect
+    │       └── (home)/index.tsx     # Home del area autenticada
+    │
+    ├── core/                        # Dominio: lógica de negocio, independiente de la UI
+    │   └── auth/
+    │       ├── actions/auth-actions.ts   # authLogin, checkStatus
+    │       ├── api/productsApi.ts        # instancia de Axios
+    │       ├── interface/iuser.interface.ts
+    │       └── index.ts
+    │
+    ├── presentation/                # Capa de presentación
+    │   ├── auth/
+    │   │   ├── index.ts
+    │   │   └── store/useAuthStore.ts    # Store Zustand (status, token, user)
+    │   └── theme/                        # Tokens, hooks y componentes Themed*
+    │       ├── components/{themed-text,themed-view,themed-input,themed-input-pass,hint-row,external-link}.tsx
+    │       ├── constants/theme.ts         # Colors, Fonts, Spacing
+    │       ├── hooks/{use-theme,use-color-scheme,use-color-scheme.web}.ts
+    │       └── index.ts
+    │
+    ├── utils/try-catch.ts           # Helpers tryCatch / tryCatchSync (nunca lanzan)
+    └── global.css
+```
+
+### Convenciones
+
+- **Alias de import**: `@/` → `src/`, `@/assets/` → `assets/` (definidos en `tsconfig.json`).
+- Las pantallas viven en `src/app/`; componentes, hooks y utilidades **fuera** de `src/app/`.
+- El tema se consume siempre a través de `useTheme()` y los componentes `ThemedText` / `ThemedView`.
+- Las acciones de `core/` devuelven datos planos y delegan el manejo de errores en `tryCatch` (devuelve la tupla `[data, error]`).
+
+---
+
+## Navegación
+
+Expo Router con file-based routing:
+
+```ts
+import { Link, router, useLocalSearchParams } from 'expo-router';
+
+router.push('/auth/login');
+router.replace('/(products-app)/(home)');
+```
+
+- `src/app/_layout.tsx` es el `Stack` raíz: carga las fuentes **Kanit** (`KanitRegular`, `KanitThin`, `KanitBold`) con `expo-font`, oculta el splash cuando las fuentes están listas y envuelve la app en el `ThemeProvider` (claro/oscuro).
+- `typedRoutes` está activado: las rutas son autocompletadas y verificadas por TypeScript.
+
+---
+
+## Autenticación (implementado)
+
+Flujo actual en `src/core/auth` + `src/presentation/auth/store/useAuthStore.ts`:
+
+1. `useAuthStore.login(email, password)` → `authLogin()` → `POST /auth/login`.
+2. La respuesta (`AuthResponse`) se separa en `{ user, token }`.
+3. `changeStatus()` fija `status: 'authenticated' | 'unauthenticated' | 'checking'` y guarda `user` y `token`.
+4. `checkStatus()` valida el token con `GET /auth/check-status` (cabecera `Authorization: Bearer <token>`).
+5. `src/app/(products-app)/_layout.tsx` actúa de **guard**: llama a `checkStatus()` al montar, muestra `ActivityIndicator` mientras `status === 'checking'` y hace `Redirect` a `/auth/login` si la sesión no es válida.
+
+Pendientes (marcados con `TODO` en el código):
+
+- Persistir el token en **SecureStore** (login / logout).
+- Endpoint y flujo de **register**.
+- **Interceptores** de Axios (inyectar el token, normalizar errores).
+- Conectar `baseURL` de `productsApi` con `EXPO_PUBLIC_API_URL_*`.
+
+---
+
+## Tema y estilos
+
+`src/presentation/theme/constants/theme.ts` define:
+
+- `Colors.light` / `Colors.dark` (`text`, `background`, `backgroundElement`, `backgroundSelected`, `textSecondary`, `primary: '#3D64F4'`).
+- `Fonts` por plataforma (iOS / Android / web).
+- `Spacing` (escala `half` → `six`) y `BottomTabInset`.
+
+```ts
+const { primary } = useTheme();
+
+<ThemedText style={{ fontFamily: 'KanitBold', color: primary }}>Hola</ThemedText>;
+```
+
+---
+
+## Builds y publicación (EAS)
+
+```bash
+bunx eas-cli build --profile development   # development build
+bunx eas-cli build --platform ios           # build de producción
+bunx eas-cli submit                         # envío a las stores
+```
+
+- No existen carpetas `ios/` ni `android/`: se usan **Continuous Native Generation**. Nunca las edites a mano; configura el comportamiento nativo en `app.json` y *config plugins*.
+- Añadir librerías con código nativo exige un development build (`bunx expo run:ios|android` o `eas build --profile development`); Expo Go no las incluye.
+
+---
+
+## Buenas prácticas
+
+- Lee la versión de `expo` en `package.json` antes de usar una API de Expo y consulta la documentación versionada: <https://docs.expo.dev/versions/v58.0.0/>. Expo introduce breaking changes en cada release; no confíes en la memoria.
+- `bunx expo install <package>` para dependencias de Expo; `bunx expo install --fix` para corregir versiones incompatibles.
+- Ejecuta `bun run lint` y `bunx tsc --noEmit` antes de dar por terminada una tarea.
+- Evita editar `ios/` y `android/` manualmente.
+
+---
+
+## 🤖 Asistente de IA (pi + OpenCode Zen)
+
+El código de este repo se desarrolla con **[pi](https://github.com/earendil-works/pi-coding-agent)** como agente y **OpenCode Zen** (`opencode-go`) como proveedor de modelos.
+
+### Modelos
+
+| Modelo | ID en pi | Uso |
+| --- | --- | --- |
+| MiniMax M3.1 Flash | `minimax-m3.1-flash` | **Modelo principal** (loop del agente): implementación de features, refactors, análisis |
+| Claude Haiku 5.5 | `claude-haiku-5-5` | **Subagentes y tareas rápidas**: búsquedas, lectura de archivos, revisión visual (admite imagen) |
+
+Ambos están disponibles en el mismo provider, por lo que se pueden alternar sin cambiar de cuenta ni de backend.
+
+### Configuración
+
+La configuración vive en el directorio de agente de pi (`~/.pi/agent/`), **fuera del repositorio**:
+
+| Archivo | Contenido |
+| --- | --- |
+| `~/.pi/agent/settings.json` | `defaultModel`, `defaultProvider`, `defaultThinkingLevel`, extensiones instaladas |
+| `~/.pi/agent/auth.json` | Credenciales del provider `opencode-go` |
+| `~/.pi/agent/models-store.json` | Catálogo de modelos del provider |
+
+Variables de entorno que fija la sesión actual:
+
+```bash
+PI_PROVIDER=opencode-go
+PI_MODEL=minimax-m3.1-flash
+PI_REASONING_LEVEL=medium
+```
+
+Cambiar de modelo puntualmente:
+
+```bash
+pi --model opencode-go/claude-haiku-5-5      # subagente económico
+pi --model opencode-go/minimax-m3.1-flash    # principal
+pi --list-models                              # catálogo completo (27 modelos)
+```
+
+### Extensiones instaladas
+
+| Extensión | Para qué sirve |
+| --- | --- |
+| `pi-subagents` | Lanzar agentes especializados (Explore, Plan, general-purpose) y *workflows* deterministas |
+| `pi-web-access` | Búsqueda web y lectura de páginas/documentación |
+| `pi-mcp-adapter` | Conectar servidores MCP externos |
+| `pi-todo-lite` | Plan de pasos visible para el usuario |
+| `ask-user-question` | Preguntas de opción múltiple para decisiones ambiguas |
+| `task-complete-notify` | Notificación de escritorio al terminar tareas largas |
+
+### Reglas del repo para el agente
+
+- `AGENTS.md` (raíz) define las convenciones: **Bun como gestor de paquetes**, Expo Router, y la obligación de consultar la documentación versionada de Expo (`https://docs.expo.dev/versions/v58.0.0/`) en lugar de fiarse de la memoria.
+- `.claude/settings.json` habilita el **plugin oficial de Expo** para Claude Code.
+- Antes de dar una tarea por terminada hay que ejecutar `bun run lint` y `bunx tsc --noEmit`.
+
+---
+
+## Recursos
+
+- [Documentación de Expo](https://docs.expo.dev/) · [Expo Router](https://docs.expo.dev/router/introduction) · [llms.txt de Expo](https://docs.expo.dev/llms.txt)
+- [EAS Build](https://docs.expo.dev/eas/build/introduction) · [EAS Submit](https://docs.expo.dev/eas/submit/introduction)
+- [Guía de TypeScript](https://docs.expo.dev/guides/typescript/) · [ESLint](https://docs.expo.dev/guides/using-eslint/)
+
+---
+
+## Licencia
+
+Ver [LICENSE](./LICENSE).
