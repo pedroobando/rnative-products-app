@@ -50,7 +50,6 @@ export const checkStatus = async (token: string) => {
   return returnUserToken(response.data);
 };
 
-// TODO: Elaborar el register.
 export const authRegister = async (fullName: string, email: string, password: string) => {
   fullName = fullName.trim();
   email = email.toLowerCase().trim();

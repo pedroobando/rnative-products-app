@@ -39,7 +39,6 @@ const RegisterScreen = () => {
 
   const isDark = scheme === 'dark';
 
-  // TODO: Conectar con la API cuando el servicio de autenticación esté listo.
   const handleRegister = async () => {
     const { email, fullName, password } = form;
     if (isPosting) {

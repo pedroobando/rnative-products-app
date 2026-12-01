@@ -38,7 +38,6 @@ const LoginScreen = () => {
 
   const isDark = scheme === 'dark';
 
-  // TODO: Conectar con la API cuando el servicio de autenticación esté listo.
   const handleLogin = async () => {
     const { password, email } = form;
     if (isPosting) {
