@@ -1,7 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Alert, Pressable, StyleSheet } from 'react-native';
 
-import { useAuthStore } from '@/presentation/auth';
+import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { useTheme } from '@/presentation/theme';
 
 export const LogoutIconButton = () => {
