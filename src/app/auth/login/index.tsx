@@ -1,11 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,7 +11,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedInput, ThemedInputPass, useColorScheme, useTheme } from '@/presentation/theme';
+import {
+  ThemedButton,
+  ThemedInput,
+  ThemedInputPass,
+  ThemedLink,
+  useColorScheme,
+  useTheme,
+} from '@/presentation/theme';
 
 const LoginScreen = () => {
   const theme = useTheme();
@@ -24,11 +29,6 @@ const LoginScreen = () => {
   const [password, setPassword] = useState('');
 
   const isDark = scheme === 'dark';
-
-  const borderColor = isDark ? '#7C879E' : '#DCE0E7';
-  const iconColor = isDark ? '#E7EAF0' : '#2B2F36';
-  const placeholderColor = isDark ? '#7F8BA3' : '#8D93A1';
-  const subtitleColor = isDark ? '#B7C0D2' : '#6C7280';
 
   // TODO: Conectar con la API cuando el servicio de autenticación esté listo.
   const handleLogin = () => {
@@ -51,7 +51,7 @@ const LoginScreen = () => {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={[styles.title, { color: theme.text }]}>Ingresar</Text>
-          <Text style={[styles.subtitle, { color: subtitleColor }]}>
+          <Text style={[styles.subtitle, { color: theme.subtitle }]}>
             Por favor, ingrese para continuar
           </Text>
 
@@ -63,14 +63,14 @@ const LoginScreen = () => {
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
-              placeholderTextColor={placeholderColor}
-              containerStyle={[styles.input, { borderColor }]}
+              placeholderTextColor={theme.placeholder}
+              containerStyle={[styles.input, { borderColor: theme.border }]}
               style={styles.inputText}
               startAdornment={
                 <SymbolView
                   name={{ ios: 'envelope', android: 'mail', web: 'mail' }}
                   size={20}
-                  tintColor={iconColor}
+                  tintColor={theme.icon}
                   style={styles.inputIcon}
                   resizeMode="scaleAspectFit"
                 />
@@ -82,42 +82,38 @@ const LoginScreen = () => {
               value={password}
               onChangeText={setPassword}
               autoComplete="password"
-              placeholderTextColor={placeholderColor}
-              containerStyle={[styles.input, { borderColor }]}
+              placeholderTextColor={theme.placeholder}
+              containerStyle={[styles.input, { borderColor: theme.border }]}
               style={styles.inputText}
               startAdornment={
                 <SymbolView
                   name={{ ios: 'lock', android: 'lock', web: 'lock' }}
                   size={20}
-                  tintColor={iconColor}
+                  tintColor={theme.icon}
                   style={styles.inputIcon}
                   resizeMode="scaleAspectFit"
                 />
               }
             />
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-              ]}
+            <ThemedButton
+              title="Ingresar"
               onPress={handleLogin}
-            >
-              <Text style={styles.buttonText}>Ingresar</Text>
-              <SymbolView
-                name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
-                size={22}
-                tintColor="#FFFFFF"
-                weight="semibold"
-              />
-            </Pressable>
+              style={styles.button}
+              icon={
+                <SymbolView
+                  name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
+                  size={22}
+                  tintColor="#FFFFFF"
+                  weight="semibold"
+                />
+              }
+            />
           </View>
 
           <View style={styles.footer}>
             <Text style={[styles.footerText, { color: theme.text }]}>¿No tienes cuenta? </Text>
-            <Pressable onPress={() => router.push('/auth/register')}>
-              <Text style={[styles.footerLink, { color: theme.primary }]}>Crea una</Text>
-            </Pressable>
+            <ThemedLink href="/auth/register" title="Crea una" />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -166,18 +162,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   button: {
-    height: 54,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
     marginTop: 16,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontFamily: 'KanitBold',
-    fontSize: 18,
   },
   footer: {
     flexDirection: 'row',
@@ -186,10 +171,6 @@ const styles = StyleSheet.create({
     marginTop: 48,
   },
   footerText: {
-    fontFamily: 'KanitRegular',
-    fontSize: 16,
-  },
-  footerLink: {
     fontFamily: 'KanitRegular',
     fontSize: 16,
   },
