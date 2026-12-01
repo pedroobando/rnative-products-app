@@ -6,31 +6,30 @@
 import '@/global.css';
 
 import { Platform } from 'react-native';
-
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    primary: '#3D64F4',
-    border: '#DCE0E7',
-    icon: '#2B2F36',
-    placeholder: '#8D93A1',
-    subtitle: '#6C7280',
+    text: '#0F172A',
+    background: '#FFFFFF',
+    backgroundElement: '#F1F5F9',
+    backgroundSelected: '#E2E8F0',
+    textSecondary: '#475569',
+    primary: '#4F46E5',
+    border: '#E2E8F0',
+    icon: '#334155',
+    placeholder: '#94A3B8',
+    subtitle: '#64748B',
   },
   dark: {
-    text: '#ffffff',
-    background: '#1F2B43',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    primary: '#3D64F4',
-    border: '#7C879E',
-    icon: '#E7EAF0',
-    placeholder: '#7F8BA3',
-    subtitle: '#B7C0D2',
+    text: '#F8FAFC',
+    background: '#0B1220',
+    backgroundElement: '#161F2E',
+    backgroundSelected: '#1F2A3D',
+    textSecondary: '#94A3B8',
+    primary: '#818CF8',
+    border: '#2A3649',
+    icon: '#E2E8F0',
+    placeholder: '#64748B',
+    subtitle: '#A5B4C8',
   },
 } as const;
 

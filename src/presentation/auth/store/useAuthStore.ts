@@ -1,5 +1,6 @@
 import { IUser } from '@/core/auth';
 import { authLogin, checkStatus } from '@/core/auth/actions/auth-actions';
+import { SecureStorageAdapter } from '@/helpers';
 
 import { create } from 'zustand';
 export type AuthStatus = 'authenticated' | 'unauthenticated' | 'checking';
@@ -12,7 +13,7 @@ export interface AuthState {
   login: (email: string, password: string) => Promise<boolean>;
   checkStatus: () => Promise<void>;
   logout: () => Promise<void>;
-  changeStatus: (token?: string, user?: IUser) => boolean;
+  changeStatus: (token?: string, user?: IUser) => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -24,8 +25,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   // Actions
   login: async (email: string, password: string) => {
     const resp = await authLogin(email, password);
-
-    // TODO: Guardar token en secure store
 
     return get().changeStatus(resp?.token, resp?.user);
   },
@@ -40,13 +39,14 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   logout: async () => {
     set({ status: 'unauthenticated', user: undefined, token: undefined });
-
-    // TODO: Eliminar token de secure store
+    await SecureStorageAdapter.deleteItem('token');
   },
 
-  changeStatus: (token?: string, user?: IUser) => {
+  changeStatus: async (token?: string, user?: IUser) => {
+    const { logout } = get();
     if (!token || !user) {
-      set({ status: 'unauthenticated', user: undefined, token: undefined });
+      // set({ status: 'unauthenticated', user: undefined, token: undefined });
+      logout();
       return false;
     }
 
@@ -55,6 +55,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       user: user,
       token: token,
     });
+
+    await SecureStorageAdapter.setItem('token', token);
 
     return true;
   },

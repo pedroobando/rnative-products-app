@@ -1,11 +1,16 @@
-import { useAuthStore } from '@/presentation/auth';
-import { ThemedView } from '@/presentation/theme';
+import { LogoutIconButton, useAuthStore } from '@/presentation/auth';
+import { ThemedView, useTheme } from '@/presentation/theme';
+import { useColorScheme } from '@/presentation/theme/hooks/use-color-scheme';
 import { Redirect, Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 const CheckAuthLayout = () => {
   const { status, checkStatus } = useAuthStore();
+
+  const { background } = useTheme();
+  const scheme = useColorScheme();
 
   useEffect(() => {
     checkStatus();
@@ -26,9 +31,25 @@ const CheckAuthLayout = () => {
   }
 
   return (
-    <Stack screenOptions={{ headerShadowVisible: false, headerShown: false }}>
-      <Stack.Screen name="(home)/index" options={{ title: 'Products' }} />
-    </Stack>
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          headerStyle: {
+            backgroundColor: background,
+          },
+          contentStyle: {
+            backgroundColor: background,
+          },
+        }}
+      >
+        <Stack.Screen
+          name="(home)/index"
+          options={{ title: 'Products', headerLeft: () => <LogoutIconButton /> }}
+        />
+      </Stack>
+    </>
   );
 };
 
