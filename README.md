@@ -2,7 +2,7 @@
 
 Aplicación móvil de catálogo de productos construida con **Expo SDK 58**, **Expo Router** y **TypeScript**, siguiendo una arquitectura por capas (*core / presentation / app*).
 
-> Proyecto del curso de React Native. Estado actual: **en desarrollo** (autenticación, tema y estructura base).
+> Proyecto del curso de React Native. Estado actual: **autenticación completa** (login, registro, persistencia del token en SecureStore) + tema y estructura base. La API de productos está pendiente.
 > Incluye además el setup del **asistente de IA** que mantiene el código (pi + OpenCode Zen) → [🤖 Asistente de IA](#-asistente-de-ia-pi--opencode-zen).
 
 ---
@@ -80,9 +80,12 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 | React | `19.3.0` | UI |
 | TypeScript | `~6.0.3` | Tipado estricto (`strict: true`) |
 | Zustand | `^5.1.0` | Estado global (auth) |
-| Axios | `^1.21.1` | Cliente HTTP |
+| Axios | `^1.21.1` | Cliente HTTP + interceptores |
+| expo-secure-store | `~58.0.3` | Persistencia del token en el dispositivo |
+| expo-symbols | `~58.0.5` | Iconos SF Symbols (iOS) / Material (Android) |
+| expo-font | `~58.0.12` | Carga de las fuentes Kanit |
 | Reanimated | `4.7.1` | Animaciones |
-| expo-image / expo-font / expo-glass-effect / @expo/ui | `~58` | UI y assets |
+| expo-image / expo-glass-effect / expo-constants / expo-linking / expo-web-browser / @expo/ui | `~58` | UI y assets |
 
 - Gestor de paquetes: **Bun** (existe `bun.lock`).
 - React Compiler y Typed Routes habilitados (`app.json` → `experiments`).
@@ -160,7 +163,7 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 
 ```
 .
-├── app.json                     # Config Expo: plugins (router, splash, font), experiments
+├── app.json                     # Config Expo: plugins (router, splash, font, secure-store), experiments
 ├── AGENTS.md                    # Instrucciones del repo para agentes de IA
 ├── .claude/settings.json        # Plugin oficial de Expo para Claude
 └── src/
@@ -175,17 +178,22 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
     │
     ├── core/                        # Dominio: lógica de negocio, independiente de la UI
     │   └── auth/
-    │       ├── actions/auth-actions.ts   # authLogin, checkStatus
-    │       ├── api/productsApi.ts        # instancia de Axios
+    │       ├── actions/auth-actions.ts   # authLogin, authRegister, checkStatus
+    │       ├── api/productsApi.ts        # instancia de Axios + interceptor de token
     │       ├── interface/iuser.interface.ts
     │       └── index.ts
     │
+    ├── helpers/                     # Adaptadores sobre APIs nativas
+    │   ├── adapters/security-storage.adapter.ts  # SecureStore (setItem/getItem/deleteItem)
+    │   └── index.ts
+    │
     ├── presentation/                # Capa de presentación
     │   ├── auth/
+    │   │   ├── components/logout-icon-button.tsx  # Botón de logout en el header
     │   │   ├── index.ts
     │   │   └── store/useAuthStore.ts    # Store Zustand (status, token, user)
     │   └── theme/                        # Tokens, hooks y componentes Themed*
-    │       ├── components/{themed-text,themed-view,themed-input,themed-input-pass,hint-row,external-link}.tsx
+    │       ├── components/{themed-text,themed-view,themed-input,themed-input-pass,themed-button,themed-link,hint-row,external-link}.tsx
     │       ├── constants/theme.ts         # Colors, Fonts, Spacing
     │       ├── hooks/{use-theme,use-color-scheme,use-color-scheme.web}.ts
     │       └── index.ts
@@ -200,6 +208,7 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 - Las pantallas viven en `src/app/`; componentes, hooks y utilidades **fuera** de `src/app/`.
 - El tema se consume siempre a través de `useTheme()` y los componentes `ThemedText` / `ThemedView`.
 - Las acciones de `core/` devuelven datos planos y delegan el manejo de errores en `tryCatch` (devuelve la tupla `[data, error]`).
+- Los adaptadores sobre APIs nativas viven en `src/helpers/` (p. ej. SecureStore) y exponen una API estática y asíncrona.
 
 ---
 
@@ -215,6 +224,7 @@ router.replace('/(products-app)/(home)');
 ```
 
 - `src/app/_layout.tsx` es el `Stack` raíz: carga las fuentes **Kanit** (`KanitRegular`, `KanitThin`, `KanitBold`) con `expo-font`, oculta el splash cuando las fuentes están listas y envuelve la app en el `ThemeProvider` (claro/oscuro).
+- `src/app/(products-app)/_layout.tsx` define el `Stack` del área autenticada con el header de la home y el botón de logout (`LogoutIconButton`).
 - `typedRoutes` está activado: las rutas son autocompletadas y verificadas por TypeScript.
 
 ---
@@ -225,16 +235,39 @@ Flujo actual en `src/core/auth` + `src/presentation/auth/store/useAuthStore.ts`:
 
 1. `useAuthStore.login(email, password)` → `authLogin()` → `POST /auth/login`.
 2. La respuesta (`AuthResponse`) se separa en `{ user, token }`.
-3. `changeStatus()` fija `status: 'authenticated' | 'unauthenticated' | 'checking'` y guarda `user` y `token`.
+3. `changeStatus()` fija `status: 'authenticated' | 'unauthenticated' | 'checking'`, guarda `user` y `token` en el store y **persiste el token** en `SecureStore` con la clave `token`.
 4. `checkStatus()` valida el token con `GET /auth/check-status` (cabecera `Authorization: Bearer <token>`).
 5. `src/app/(products-app)/_layout.tsx` actúa de **guard**: llama a `checkStatus()` al montar, muestra `ActivityIndicator` mientras `status === 'checking'` y hace `Redirect` a `/auth/login` si la sesión no es válida.
+6. `useAuthStore.logout()` limpia el estado y **borra el token** de SecureStore.
+
+### Registro
+
+`src/app/auth/register/index.tsx` → `authRegister(fullName, email, password)` → `POST /auth/register`. Tras el registro llama a `changeStatus()` (persiste el token) y redirige a `/(products-app)/(home)`.
+
+### Persistencia del token (SecureStore)
+
+`src/helpers/adapters/security-storage.adapter.ts` envuelve `expo-secure-store` con la misma tupla `[data, error]` de `tryCatch` y muestra un `Alert` ante fallos:
+
+```ts
+await SecureStorageAdapter.setItem('token', token);
+const token = await SecureStorageAdapter.getItem('token');
+await SecureStorageAdapter.deleteItem('token');
+```
+
+### Cliente HTTP e interceptores
+
+`src/core/auth/api/productsApi.ts`:
+
+- Resuelve la `baseURL` desde el entorno: `EXPO_PUBLIC_API_URL` en `prod`, `EXPO_PUBLIC_API_URL_IOS` en iOS y `EXPO_PUBLIC_API_URL_ANDROID` en el resto.
+- **Interceptor de petición**: inyecta `Authorization: Bearer <token>` leyendo el token de SecureStore en cada petición.
 
 Pendientes (marcados con `TODO` en el código):
 
-- Persistir el token en **SecureStore** (login / logout).
-- Endpoint y flujo de **register**.
-- **Interceptores** de Axios (inyectar el token, normalizar errores).
-- Conectar `baseURL` de `productsApi` con `EXPO_PUBLIC_API_URL_*`.
+- **Interceptores de respuesta**: normalizar errores y cerrar sesión ante `401`.
+- Endpoint y flujo de **register** pendientes de validar contra la API real.
+- **Guard de sesión**: `checkStatus()` solo valida el token en memoria; leerlo de SecureStore al arrancar la app.
+- **API de productos**: catálogo, listado y detalle.
+- **Logout**: falta invalidar el refresh token en el backend (si aplica).
 
 ---
 
@@ -242,15 +275,18 @@ Pendientes (marcados con `TODO` en el código):
 
 `src/presentation/theme/constants/theme.ts` define:
 
-- `Colors.light` / `Colors.dark` (`text`, `background`, `backgroundElement`, `backgroundSelected`, `textSecondary`, `primary: '#3D64F4'`).
+- `Colors.light` / `Colors.dark` (`text`, `background`, `backgroundElement`, `backgroundSelected`, `textSecondary`, `primary`, `border`, `icon`, `placeholder`, `subtitle`).
+  - `primary`: `#4F46E5` (claro) / `#818CF8` (oscuro).
 - `Fonts` por plataforma (iOS / Android / web).
-- `Spacing` (escala `half` → `six`) y `BottomTabInset`.
+- `Spacing` (escala `half` → `six`), `BottomTabInset` y `MaxContentWidth`.
 
 ```ts
 const { primary } = useTheme();
 
 <ThemedText style={{ fontFamily: 'KanitBold', color: primary }}>Hola</ThemedText>;
 ```
+
+Componentes disponibles en `src/presentation/theme`: `ThemedText`, `ThemedView`, `ThemedInput`, `ThemedInputPass`, `ThemedButton`, `ThemedLink` (con soporte `dismissTo` para hacer pop en el Stack), además de `HintRow` y `ExternalLink`.
 
 ---
 

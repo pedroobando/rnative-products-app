@@ -2,7 +2,6 @@ import { SecureStorageAdapter } from '@/helpers';
 import { create } from 'axios';
 import { Platform } from 'react-native';
 
-// TODO: Conectar mediante .env
 const STAGE = process.env.EXPO_PUBLIC_STAGE || 'dev';
 
 export const API_URL =
@@ -17,7 +16,7 @@ const productsApi = create({
   baseURL: API_URL,
 });
 
-// TODO: interceptores
+// TODO: interceptor de respuesta para normalizar errores y cerrar sesión ante un 401.
 productsApi.interceptors.request.use(async (config) => {
   // 1. Verificar si tenemos un token dentro del secure storage
   const token = await SecureStorageAdapter.getItem('token');
