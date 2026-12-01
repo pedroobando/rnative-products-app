@@ -1,9 +1,19 @@
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { authRegister } from '@/core/auth';
+import { useAuthStore } from '@/presentation/auth';
 import {
   ThemedButton,
   ThemedInput,
@@ -12,12 +22,15 @@ import {
   useColorScheme,
   useTheme,
 } from '@/presentation/theme';
+import { router } from 'expo-router';
 
 const RegisterScreen = () => {
   const theme = useTheme();
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
+  const { changeStatus } = useAuthStore();
 
+  const [isPosting, setIsPosting] = useState(false);
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -27,12 +40,26 @@ const RegisterScreen = () => {
   const isDark = scheme === 'dark';
 
   // TODO: Conectar con la API cuando el servicio de autenticación esté listo.
-  const handleRegister = () => {
-    console.log('Registro pendiente de conexión', {
-      fullName: form.fullName,
-      email: form.email,
-      password: form.password.length > 0,
-    });
+  const handleRegister = async () => {
+    const { email, fullName, password } = form;
+    if (isPosting) {
+      return;
+    }
+
+    if (password.length <= 0 || email.length <= 0 || fullName.length <= 0) {
+      return;
+    }
+
+    setIsPosting(true);
+    const wasSuccessfull = await authRegister(fullName, email, password);
+    setIsPosting(false);
+
+    if (wasSuccessfull) {
+      changeStatus(wasSuccessfull.token, wasSuccessfull.user);
+      router.replace('/(products-app)/(home)');
+    } else {
+      Alert.alert(`Error`, 'Usuario o contrase~na no son validas.');
+    }
   };
 
   return (
