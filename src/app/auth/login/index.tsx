@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAuthStore } from '@/presentation/auth';
 import {
   ThemedButton,
   ThemedInput,
@@ -19,20 +21,43 @@ import {
   useColorScheme,
   useTheme,
 } from '@/presentation/theme';
+import { router } from 'expo-router';
 
 const LoginScreen = () => {
   const theme = useTheme();
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { login } = useAuthStore();
+
+  const [isPosting, setIsPosting] = useState(false);
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+  });
 
   const isDark = scheme === 'dark';
 
   // TODO: Conectar con la API cuando el servicio de autenticación esté listo.
-  const handleLogin = () => {
-    console.log('Login pendiente de conexión', { email, password: password.length > 0 });
+  const handleLogin = async () => {
+    const { password, email } = form;
+    if (isPosting) {
+      return;
+    }
+
+    if (password.length <= 0 || email.length <= 0) {
+      return;
+    }
+
+    setIsPosting(true);
+    const wasSuccessfull = await login(email, password);
+    setIsPosting(false);
+
+    if (wasSuccessfull) {
+      router.replace('/(products-app)/(home)');
+    } else {
+      Alert.alert(`Error`, 'Usuario o contrase~na no son validas.');
+    }
   };
 
   return (
@@ -58,8 +83,8 @@ const LoginScreen = () => {
           <View style={styles.form}>
             <ThemedInput
               placeholder="Correo electrónico"
-              value={email}
-              onChangeText={setEmail}
+              value={form.email}
+              onChangeText={(value) => setForm({ ...form, email: value })}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -79,8 +104,8 @@ const LoginScreen = () => {
 
             <ThemedInputPass
               placeholder="Contraseña"
-              value={password}
-              onChangeText={setPassword}
+              value={form.password}
+              onChangeText={(value) => setForm({ ...form, password: value })}
               autoComplete="password"
               placeholderTextColor={theme.placeholder}
               containerStyle={[styles.input, { borderColor: theme.border }]}
@@ -100,6 +125,7 @@ const LoginScreen = () => {
               title="Ingresar"
               onPress={handleLogin}
               style={styles.button}
+              disabled={isPosting}
               icon={
                 <SymbolView
                   name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}

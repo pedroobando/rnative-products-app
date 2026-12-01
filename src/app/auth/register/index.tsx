@@ -1,14 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -25,18 +18,20 @@ const RegisterScreen = () => {
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+  });
 
   const isDark = scheme === 'dark';
 
   // TODO: Conectar con la API cuando el servicio de autenticación esté listo.
   const handleRegister = () => {
     console.log('Registro pendiente de conexión', {
-      fullName,
-      email,
-      password: password.length > 0,
+      fullName: form.fullName,
+      email: form.email,
+      password: form.password.length > 0,
     });
   };
 
@@ -63,8 +58,8 @@ const RegisterScreen = () => {
           <View style={styles.form}>
             <ThemedInput
               placeholder="Nombre completo"
-              value={fullName}
-              onChangeText={setFullName}
+              value={form.fullName}
+              onChangeText={(value) => setForm({ ...form, fullName: value })}
               autoCapitalize="words"
               autoComplete="name"
               placeholderTextColor={theme.placeholder}
@@ -83,8 +78,8 @@ const RegisterScreen = () => {
 
             <ThemedInput
               placeholder="Correo electrónico"
-              value={email}
-              onChangeText={setEmail}
+              value={form.email}
+              onChangeText={(value) => setForm({ ...form, email: value })}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -104,8 +99,8 @@ const RegisterScreen = () => {
 
             <ThemedInputPass
               placeholder="Contraseña"
-              value={password}
-              onChangeText={setPassword}
+              value={form.password}
+              onChangeText={(value) => setForm({ ...form, password: value })}
               autoComplete="new-password"
               placeholderTextColor={theme.placeholder}
               containerStyle={[styles.input, { borderColor: theme.border }]}

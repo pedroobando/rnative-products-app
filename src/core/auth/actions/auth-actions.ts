@@ -18,7 +18,7 @@ const returnUserToken = (data: AuthResponse): { user: IUser; token: string } => 
 };
 
 export const authLogin = async (email: string, password: string) => {
-  email = email.toLowerCase();
+  email = email.toLowerCase().trim();
   password = password.trim();
 
   // tryCatch devuelve una tupla [data, error], no un objeto
