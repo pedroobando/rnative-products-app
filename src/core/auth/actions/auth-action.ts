@@ -1,5 +1,5 @@
 import { tryCatch } from '@/utils/try-catch';
-import { productsApi } from '../api/productsApi';
+import { productsApi } from '../../api/productsApi';
 import { IUser } from '../interface/iuser.interface';
 
 export interface AuthResponse {

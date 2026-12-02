@@ -46,7 +46,7 @@ const CheckAuthLayout = () => {
       >
         <Stack.Screen
           name="(home)/index"
-          options={{ title: 'Products', headerLeft: () => <LogoutIconButton /> }}
+          options={{ title: 'Productos', headerLeft: () => <LogoutIconButton /> }}
         />
       </Stack>
     </>
