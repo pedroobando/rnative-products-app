@@ -20,7 +20,7 @@ const productsApi = create({
 productsApi.interceptors.request.use(async (config) => {
   // 1. Verificar si tenemos un token dentro del secure storage
   const token = await SecureStorageAdapter.getItem('token');
-
+  // console.log('[interceptor]', config.method, config.url, 'token:', token ? 'sí' : 'NO');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

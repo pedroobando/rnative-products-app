@@ -1,6 +1,5 @@
 import { LogoutIconButton, useAuthStore } from '@/presentation/auth';
-import { ThemedView, useTheme } from '@/presentation/theme';
-import { useColorScheme } from '@/presentation/theme/hooks/use-color-scheme';
+import { ThemedView, useColorScheme, useTheme } from '@/presentation/theme';
 import { Redirect, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
