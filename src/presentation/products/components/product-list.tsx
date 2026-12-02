@@ -1,8 +1,15 @@
 import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, ListRenderItem, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  ListRenderItem,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import type { IProduct } from '@/core/product';
-import { ThemedText } from '@/presentation/theme';
+import { ThemedText, useTheme } from '@/presentation/theme';
 
 import { ProductCard } from './product-card';
 
@@ -10,7 +17,10 @@ interface ProductListProps {
   products: IProduct[];
   isLoading: boolean;
   isFetchingNextPage: boolean;
+  isRefreshing?: boolean;
+  onRefresh?: () => void;
   onEndReached: () => void;
+  onProductPress?: (product: IProduct) => void;
 }
 
 const keyExtractor = (item: IProduct) => item.id;
@@ -19,11 +29,22 @@ export const ProductList = ({
   products,
   isLoading,
   isFetchingNextPage,
+  isRefreshing = false,
+  onRefresh,
   onEndReached,
+  onProductPress,
 }: ProductListProps) => {
+  const theme = useTheme();
+
   const renderItem: ListRenderItem<IProduct> = useCallback(
-    ({ item }) => <ProductCard title={item.title} image={item.images?.[0]} />,
-    [],
+    ({ item }) => (
+      <ProductCard
+        title={item.title}
+        image={item.images?.[0]}
+        onPress={() => onProductPress?.(item)}
+      />
+    ),
+    [onProductPress],
   );
 
   const renderFooter = () => {
@@ -65,6 +86,17 @@ export const ProductList = ({
       onEndReachedThreshold={0.5}
       ListFooterComponent={renderFooter}
       ListEmptyComponent={renderEmpty}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
+            progressBackgroundColor={theme.background}
+          />
+        ) : undefined
+      }
     />
   );
 };
