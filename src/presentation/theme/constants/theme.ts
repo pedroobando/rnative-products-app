@@ -18,6 +18,7 @@ export const Colors = {
     icon: '#334155',
     placeholder: '#94A3B8',
     subtitle: '#64748B',
+    error: '#DC2626',
   },
   dark: {
     text: '#F8FAFC',
@@ -30,6 +31,7 @@ export const Colors = {
     icon: '#E2E8F0',
     placeholder: '#64748B',
     subtitle: '#A5B4C8',
+    error: '#F87171',
   },
 } as const;
 

@@ -20,6 +20,6 @@ export const getProductById = async (idOrSlug: string): Promise<IProduct> => {
 
   return {
     ...dataProd.data,
-    images: dataProd.data.images.map((image) => `${API_URL}/files/products/${image}`),
+    images: dataProd.data.images.map((image) => `${API_URL}/files/product/${image}`),
   };
 };
