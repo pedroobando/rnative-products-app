@@ -53,6 +53,30 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Architecture & folder layout
+
+```
+src/
+├── app/          Rutas de Expo Router ÚNICAMENTE (sin lógica de negocio)
+├── core/         Negocio y acceso a datos. Sin React ni UI.
+│   ├── api/      Instancia HTTP compartida (productsApi)
+│   ├── auth/     actions/, interface/, index.ts
+│   └── product/  actions/, interface/, index.ts
+├── presentation/ UI y estado de React. Depende de core.
+│   ├── auth/     store/, components/, index.ts
+│   ├── product/  components/, hooks/, schemas/, index.ts
+│   └── theme/    components/, hooks/, constants/, index.ts
+├── helpers/      Adaptadores de infraestructura (p. ej. SecureStorageAdapter)
+└── utils/        Funciones puras sin estado (p. ej. tryCatch, hexToRgba)
+```
+
+- Dependencias en una sola dirección: `app → presentation → core`. `core` nunca importa de `presentation`.
+- Nombres de feature en **singular**: `auth`, `product`, `theme`.
+- Cada feature expone su API pública en `index.ts`. Desde `app/` y otras capas, importa siempre del barrel (`@/presentation/product`, `@/core/auth`), no de rutas internas.
+- Excepción: un archivo dentro de la misma feature puede importar un hermano por ruta relativa si el barrel crearía un ciclo (p. ej. `logout-icon-button.tsx` → `store/useAuthStore`).
+- `helpers/` = adaptadores de infraestructura (con dependencias nativas o estado externo). `utils/` = funciones puras.
+- `core/` no importa `productsApi` desde barrels de otra feature: usa `@/core/api/productsApi`.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run the EAS CLI with `bunx eas-cli <command>`; substitute that for bare `eas` in docs examples.

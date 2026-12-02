@@ -1,5 +1,4 @@
-import { IUser } from '@/core/auth';
-import { authLogin, checkStatus } from '@/core/auth/actions/auth-action';
+import { authLogin, checkStatus, type IUser } from '@/core/auth';
 import { SecureStorageAdapter } from '@/helpers';
 
 import { create } from 'zustand';

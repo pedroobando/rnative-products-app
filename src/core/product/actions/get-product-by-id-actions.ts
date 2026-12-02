@@ -1,5 +1,4 @@
-import { API_URL } from '@/core/api/productsApi';
-import { productsApi } from '@/core/auth';
+import { API_URL, productsApi } from '@/core/api/productsApi';
 import { tryCatch } from '@/utils/try-catch';
 import { isAxiosError } from 'axios';
 import { type IProduct } from '../interface/product.interface';

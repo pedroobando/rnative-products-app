@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { IProduct } from '@/core/product';
-import { ProductList } from '@/presentation/products/components/product-list';
-import { useProducts } from '@/presentation/products/hooks/useProducts';
+import { ProductList, useProducts } from '@/presentation/product';
 import { ThemedText, useTheme } from '@/presentation/theme';
 import { hexToRgba } from '@/utils/hex-to-rgba';
 

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { ProductForm, type ProductFormValues, useProductbyId } from '@/presentation/products';
+import { ProductForm, type ProductFormValues, useProductbyId } from '@/presentation/product';
 import { ThemedText, useTheme } from '@/presentation/theme';
 
 /**
@@ -15,15 +15,20 @@ const ProductScreen = () => {
   const isNew = id === 'new';
   const theme = useTheme();
 
-  const { productQuery } = useProductbyId(isNew ? '' : id);
+  const { productQuery, productMutation } = useProductbyId(isNew ? '' : id);
   const product = productQuery.data;
 
-  // TODO: integrar con la API (POST /products y PATCH /products/:id) cuando esté disponible.
   const handleSubmit = (values: ProductFormValues) => {
-    console.log('[ProductScreen] datos del formulario:', isNew ? 'nuevo' : id, values);
-    Alert.alert(
-      isNew ? 'Producto listo' : 'Cambios listos',
-      'Los datos se validaron correctamente. La integración con la API está pendiente.',
+    productMutation.mutate(
+      { ...values, id: isNew ? undefined : product?.id },
+      {
+        onSuccess: () => {
+          Alert.alert(
+            isNew ? 'Producto creado' : 'Cambios guardados',
+            'El producto se guardó correctamente.',
+          );
+        },
+      },
     );
   };
 
