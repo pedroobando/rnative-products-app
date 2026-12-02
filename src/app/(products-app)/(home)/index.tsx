@@ -1,5 +1,7 @@
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import type { IProduct } from '@/core/product';
 import { ProductList } from '@/presentation/products/components/product-list';
 import { useProducts } from '@/presentation/products/hooks/useProducts';
 import { ThemedText, useTheme } from '@/presentation/theme';
@@ -11,19 +13,29 @@ const HomeScreen = () => {
 
   const products = productsQuery.data?.pages.flat() ?? [];
 
+  const goToProduct = (product: IProduct) =>
+    router.push({ pathname: '/(products-app)/product/[id]', params: { id: product.id } });
+
+  const goToNewProduct = () =>
+    router.push({ pathname: '/(products-app)/product/[id]', params: { id: 'new' } });
+
   return (
     <View style={styles.container}>
       <ProductList
         products={products}
         isLoading={productsQuery.isLoading}
         isFetchingNextPage={productsQuery.isFetchingNextPage}
+        isRefreshing={productsQuery.isRefetching && !productsQuery.isFetchingNextPage}
+        onRefresh={() => productsQuery.refetch()}
         onEndReached={loadNextPage}
+        onProductPress={goToProduct}
       />
 
       {/* Botón flotante de creación de producto */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Crear producto"
+        onPress={goToNewProduct}
         style={({ pressed }) => [
           styles.fab,
           {
