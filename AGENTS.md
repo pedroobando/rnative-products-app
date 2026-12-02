@@ -17,6 +17,16 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
 3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
 
+## Context7 MCP (docs under demand)
+
+This project has the **Context7 MCP server** connected. Use it instead of relying on memory for any library, framework, SDK, API, CLI or cloud service (Expo, React Native, React Query, Zustand, axios, EAS, etc.).
+
+- Tools: `context7_resolve-library-id(libraryName, query)` and `context7_query-docs(libraryId, query, language?, version?)`.
+- Workflow: resolve the library id first, pick the best match (prefer the official/primary package and the version matching `package.json`), then query the docs — one concept per query.
+- Known library ids: `/expo/expo`, `/websites/expo_dev` (Expo docs, highest benchmark score), `/expo/skills`, `/expo/examples`.
+- Verify the connection with `bun test` (`tests/context7.test.ts`); it hits the public Context7 API and asserts a successful search + docs fetch.
+- Docs: https://context7.com/docs
+
 ## Commands
 
 Always run everything through **bun** / **bunx**:
@@ -30,6 +40,7 @@ bunx tsc --noEmit            # typecheck
 bunx expo-doctor             # diagnose dependency and config issues
 bunx expo install --fix      # fix incompatible package versions
 bunx eas-cli <command>       # EAS CLI
+bun test                     # run bun tests (e.g. tests/context7.test.ts)
 ```
 
 Equivalents through the package scripts: `bun run start`, `bun run ios`, `bun run android`, `bun run web`, `bun run lint`.
