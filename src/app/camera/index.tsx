@@ -67,6 +67,7 @@ export default function CameraScreen() {
   }
 
   const onShutterButtonPress = async () => {
+    console.log('[shutter] pulsado, isLoaded:', shutterPlayer.isLoaded);
     if (!cameraRef.current) return;
 
     const selectedQuality = QUALITY_OPTIONS.find((q) => q.key === quality);
@@ -86,10 +87,10 @@ export default function CameraScreen() {
 
     if (!picture) return;
 
-    shutterPlayer.seekTo(0);
+    await shutterPlayer.seekTo(0);
     shutterPlayer.play();
+    console.log('[shutter] play() llamado');
     setSelectedImage(picture.uri);
-    console.log(picture);
   };
 
   const flipCameraFacing = () => {
