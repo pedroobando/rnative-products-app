@@ -1,9 +1,8 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { ProductForm, type ProductFormValues, useProductbyId } from '@/presentation/product';
-import { ThemedText, useTheme } from '@/presentation/theme';
+import { CameraButton, ThemedText, useTheme } from '@/presentation/theme';
 
 /**
  * Pantalla de edición y creación de producto.
@@ -22,7 +21,11 @@ const ProductScreen = () => {
     productMutation.mutate(
       { ...values, id: isNew ? undefined : product?.id },
       {
-        onSuccess: () => {
+        onSuccess: (savedProduct) => {
+          if (isNew && savedProduct?.id) {
+            // Pasa al modo edición del producto recién creado para evitar duplicados.
+            router.replace(`/product/${savedProduct.id}`);
+          }
           Alert.alert(
             isNew ? 'Producto creado' : 'Cambios guardados',
             'El producto se guardó correctamente.',
@@ -32,25 +35,15 @@ const ProductScreen = () => {
     );
   };
 
-  const cameraButton = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Cambiar imagen"
-      hitSlop={8}
-      style={styles.headerButton}
-    >
-      <SymbolView
-        name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }}
-        size={24}
-        tintColor={theme.primary}
-      />
-    </Pressable>
-  );
-
   if (isNew) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
-        <Stack.Screen options={{ title: 'Nuevo producto', headerRight: () => cameraButton }} />
+        <Stack.Screen
+          options={{
+            title: 'Nuevo producto',
+            headerRight: () => <CameraButton onPress={() => router.push('/camera')} />,
+          }}
+        />
         <ProductForm key="new" onSubmit={handleSubmit} />
       </View>
     );
@@ -76,7 +69,12 @@ const ProductScreen = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <Stack.Screen options={{ title: product.title, headerRight: () => cameraButton }} />
+      <Stack.Screen
+        options={{
+          title: product.title,
+          headerRight: () => <CameraButton onPress={() => router.push('/camera')} />,
+        }}
+      />
       <ProductForm key={product.id} initialProduct={product} onSubmit={handleSubmit} />
     </View>
   );
@@ -92,8 +90,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerButton: {
-    padding: 4,
   },
 });

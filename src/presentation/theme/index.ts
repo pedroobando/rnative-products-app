@@ -1,8 +1,9 @@
-export { ThemedText } from './components/themed-text';
-export { ThemedView } from './components/themed-view';
+export { CameraButton } from './components/camera-button';
+export { ThemedButton } from './components/themed-button';
 export { ThemedInput } from './components/themed-input';
 export { ThemedInputPass } from './components/themed-input-pass';
-export { ThemedButton } from './components/themed-button';
 export { ThemedLink } from './components/themed-link';
+export { ThemedText } from './components/themed-text';
+export { ThemedView } from './components/themed-view';
 export { useColorScheme } from './hooks/use-color-scheme';
 export { useTheme } from './hooks/use-theme';
