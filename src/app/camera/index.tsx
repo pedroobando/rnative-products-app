@@ -20,7 +20,7 @@ const QUALITY_OPTIONS: { key: QualityLevel; label: string; value: number }[] = [
 export default function CameraScreen() {
   const [facing, setFacing] = useState<CameraType>('back');
   const [quality, setQuality] = useState<QualityLevel>('normal');
-  const [lastPhotoUri, setLastPhotoUri] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
 
   const cameraRef = useRef<CameraView>(null);
@@ -88,7 +88,7 @@ export default function CameraScreen() {
 
     shutterPlayer.seekTo(0);
     shutterPlayer.play();
-    setLastPhotoUri(picture.uri);
+    setSelectedImage(picture.uri);
     console.log(picture);
   };
 
@@ -97,8 +97,26 @@ export default function CameraScreen() {
   };
 
   const onReturnCancel = () => {
+    //TODO: Limpiar el estado
     router.dismiss();
   };
+
+  const onPictureAcepted = () => {
+    // Todo: implementar boton
+  };
+
+  if (selectedImage) {
+    return (
+      <ThemedView style={styles.container}>
+        <Image source={{ uri: selectedImage }} style={styles.camera} />
+
+        <ReturnCancelButton onPress={onReturnCancel} />
+        <View style={styles.confirmContainer}>
+          <ConfirImageButton onPress={onPictureAcepted} />
+        </View>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={styles.container}>
@@ -118,7 +136,7 @@ export default function CameraScreen() {
       </View>
 
       <View style={styles.buttonContainer}>
-        <LastPhotoButton uri={lastPhotoUri} />
+        <LastPhotoButton uri={selectedImage} />
         <ShutterButton onPress={onShutterButtonPress} />
         <FlipCameraButton onPress={flipCameraFacing} />
       </View>
@@ -205,6 +223,24 @@ const ReturnCancelButton = ({ onPress = () => {} }) => {
   );
 };
 
+const ConfirImageButton = ({ onPress = () => {} }) => {
+  const { primary } = useTheme();
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.shutterButton,
+        {
+          borderColor: primary,
+        },
+      ]}
+      onPress={onPress}
+    >
+      <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={48} tintColor={primary} />
+    </TouchableOpacity>
+  );
+};
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -250,6 +286,13 @@ const styles = StyleSheet.create({
   },
   qualityTextSelected: {
     fontWeight: 'bold',
+  },
+  confirmContainer: {
+    position: 'absolute',
+    bottom: 30,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
   buttonContainer: {
     position: 'absolute',
