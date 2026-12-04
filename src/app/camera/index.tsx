@@ -10,6 +10,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type QualityLevel = 'low' | 'normal' | 'hd';
 
+// Verde del botón de confirmar la foto.
+const CONFIRM_COLOR = '#22c55e';
+
 // Orden de visualización: de arriba a abajo (HD primero).
 const QUALITY_OPTIONS: { key: QualityLevel; label: string; value: number }[] = [
   { key: 'hd', label: 'Alta', value: 1 },
@@ -111,9 +114,15 @@ export default function CameraScreen() {
       <ThemedView style={styles.container}>
         <Image source={{ uri: selectedImage }} style={styles.camera} />
 
-        <ReturnCancelButton onPress={onReturnCancel} />
+        <ReturnCancelButton onPress={() => setSelectedImage(null)} />
         <View style={styles.confirmContainer}>
-          <ConfirImageButton onPress={onPictureAcepted} />
+          <View style={styles.confirmRow}>
+            <View style={styles.confirmSideSlot} />
+            <ConfirImageButton onPress={onPictureAcepted} />
+            <View style={styles.confirmSideSlot}>
+              <RetakeImagenButton onPress={() => setSelectedImage(null)} />
+            </View>
+          </View>
         </View>
       </ThemedView>
     );
@@ -137,7 +146,7 @@ export default function CameraScreen() {
       </View>
 
       <View style={styles.buttonContainer}>
-        <LastPhotoButton uri={selectedImage} />
+        <GalleryButton />
         <ShutterButton onPress={onShutterButtonPress} />
         <FlipCameraButton onPress={flipCameraFacing} />
       </View>
@@ -168,11 +177,20 @@ const QualityOption = ({
   );
 };
 
-const LastPhotoButton = ({ uri }: { uri: string | null }) => {
+const GalleryButton = ({ onPress = () => {} }: { onPress?: () => void }) => {
   return (
-    <View style={styles.sideButton}>
-      {uri ? <Image source={{ uri }} style={styles.thumbnail} /> : null}
-    </View>
+    <TouchableOpacity
+      style={styles.sideButton}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Abrir galería"
+    >
+      <SymbolView
+        name={{ ios: 'photo.on.rectangle', android: 'photo_library' }}
+        size={34}
+        tintColor={'white'}
+      />
+    </TouchableOpacity>
   );
 };
 
@@ -204,6 +222,19 @@ const FlipCameraButton = ({ onPress = () => {} }) => {
   );
 };
 
+const RetakeImagenButton = ({ onPress = () => {} }) => {
+  return (
+    <TouchableOpacity
+      style={styles.sideButton}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Volver a tomar la foto"
+    >
+      <SymbolView name={{ ios: 'xmark', android: 'close' }} size={38} tintColor={'white'} />
+    </TouchableOpacity>
+  );
+};
+
 const ReturnCancelButton = ({ onPress = () => {} }) => {
   const insets = useSafeAreaInsets();
 
@@ -225,19 +256,21 @@ const ReturnCancelButton = ({ onPress = () => {} }) => {
 };
 
 const ConfirImageButton = ({ onPress = () => {} }) => {
-  const { primary } = useTheme();
-
   return (
     <TouchableOpacity
       style={[
         styles.shutterButton,
         {
-          borderColor: primary,
+          borderColor: CONFIRM_COLOR,
         },
       ]}
       onPress={onPress}
     >
-      <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={48} tintColor={primary} />
+      <SymbolView
+        name={{ ios: 'checkmark', android: 'check' }}
+        size={48}
+        tintColor={CONFIRM_COLOR}
+      />
     </TouchableOpacity>
   );
 };
@@ -295,6 +328,19 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
   },
+  confirmRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    paddingHorizontal: 32,
+  },
+  confirmSideSlot: {
+    width: 50,
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   buttonContainer: {
     position: 'absolute',
     bottom: 30,
@@ -320,13 +366,6 @@ const styles = StyleSheet.create({
     height: 50,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  thumbnail: {
-    width: 50,
-    height: 50,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: 'white',
   },
   shutterButton: {
     alignSelf: 'center',
