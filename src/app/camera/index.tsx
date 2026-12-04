@@ -10,6 +10,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type QualityLevel = 'low' | 'normal' | 'hd';
 
+// ── Constantes de diseño ────────────────────────────────────────────────
+// Verde del botón de confirmar la foto.
+const CONFIRM_COLOR = '#22c55e';
+
+// Medidas compartidas por la barra inferior y el selector de calidad.
+const BOTTOM_OFFSET = 30; // Distancia de la barra inferior al borde de la pantalla.
+const SCREEN_PADDING_H = 32; // Margen horizontal de la barra inferior.
+const SHUTTER_SIZE = 68; // Diámetro del obturador.
+const SIDE_BUTTON_SIZE = 50; // Tamaño de los botones laterales.
+const QUALITY_GAP = 16; // Separación entre el selector de calidad y el obturador.
+
 // Orden de visualización: de arriba a abajo (HD primero).
 const QUALITY_OPTIONS: { key: QualityLevel; label: string; value: number }[] = [
   { key: 'hd', label: 'Alta', value: 1 },
@@ -20,7 +31,7 @@ const QUALITY_OPTIONS: { key: QualityLevel; label: string; value: number }[] = [
 export default function CameraScreen() {
   const [facing, setFacing] = useState<CameraType>('back');
   const [quality, setQuality] = useState<QualityLevel>('normal');
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null | undefined>(null);
   const [permission, requestPermission] = useCameraPermissions();
 
   const cameraRef = useRef<CameraView>(null);
@@ -56,12 +67,12 @@ export default function CameraScreen() {
     // Camera permissions are not granted yet.
     return (
       <ThemedView style={styles.container}>
-        <ThemedText type="default" style={styles.message}>
+        <ThemedText type="default" style={styles.permissionMessage}>
           Necesitamos permisos para utilizar la camara y la galeria
         </ThemedText>
-        <ThemedView style={{ marginHorizontal: 30, marginTop: 10 }}>
+        <View style={styles.permissionButtonWrapper}>
           <ThemedButton title="Solicitar Permisos" onPress={onRequestPermission} />
-        </ThemedView>
+        </View>
       </ThemedView>
     );
   }
@@ -106,22 +117,33 @@ export default function CameraScreen() {
     // Todo: implementar boton
   };
 
+  const onRetakeCancel = () => {
+    setSelectedImage(undefined);
+  };
+
+  // ── Vista previa: foto tomada, confirmar o repetir ──
   if (selectedImage) {
     return (
       <ThemedView style={styles.container}>
-        <Image source={{ uri: selectedImage }} style={styles.camera} />
+        <Image source={{ uri: selectedImage }} style={styles.fullScreen} />
 
-        <ReturnCancelButton onPress={onReturnCancel} />
-        <View style={styles.confirmContainer}>
+        <ReturnCancelButton onPress={onRetakeCancel} />
+
+        <View style={styles.bottomBar}>
+          <View style={styles.sideButton} />
           <ConfirImageButton onPress={onPictureAcepted} />
+          <View style={styles.sideButton}>
+            <RetakeImagenButton onPress={onRetakeCancel} />
+          </View>
         </View>
       </ThemedView>
     );
   }
 
+  // ── Cámara en vivo ──
   return (
     <ThemedView style={styles.container}>
-      <CameraView ref={cameraRef} style={styles.camera} facing={facing} />
+      <CameraView ref={cameraRef} style={styles.fullScreen} facing={facing} />
 
       <ReturnCancelButton onPress={onReturnCancel} />
 
@@ -136,8 +158,8 @@ export default function CameraScreen() {
         ))}
       </View>
 
-      <View style={styles.buttonContainer}>
-        <LastPhotoButton uri={selectedImage} />
+      <View style={styles.bottomBar}>
+        <GalleryButton />
         <ShutterButton onPress={onShutterButtonPress} />
         <FlipCameraButton onPress={flipCameraFacing} />
       </View>
@@ -145,7 +167,8 @@ export default function CameraScreen() {
   );
 }
 
-// Custom Component
+// ── Componentes auxiliares ──────────────────────────────────────────────
+
 const QualityOption = ({
   label,
   selected,
@@ -168,11 +191,20 @@ const QualityOption = ({
   );
 };
 
-const LastPhotoButton = ({ uri }: { uri: string | null }) => {
+const GalleryButton = ({ onPress = () => {} }: { onPress?: () => void }) => {
   return (
-    <View style={styles.sideButton}>
-      {uri ? <Image source={{ uri }} style={styles.thumbnail} /> : null}
-    </View>
+    <TouchableOpacity
+      style={styles.sideButton}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Abrir galería"
+    >
+      <SymbolView
+        name={{ ios: 'photo.on.rectangle', android: 'photo_library' }}
+        size={34}
+        tintColor={'white'}
+      />
+    </TouchableOpacity>
   );
 };
 
@@ -180,15 +212,7 @@ const ShutterButton = ({ onPress = () => {} }) => {
   const { primary } = useTheme();
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.shutterButton,
-        {
-          borderColor: primary,
-        },
-      ]}
-      onPress={onPress}
-    ></TouchableOpacity>
+    <TouchableOpacity style={[styles.shutterButton, { borderColor: primary }]} onPress={onPress} />
   );
 };
 
@@ -197,6 +221,23 @@ const FlipCameraButton = ({ onPress = () => {} }) => {
     <TouchableOpacity style={styles.sideButton} onPress={onPress}>
       <SymbolView
         name={{ ios: 'camera.rotate', android: 'flip_camera_android' }}
+        size={38}
+        tintColor={'white'}
+      />
+    </TouchableOpacity>
+  );
+};
+
+const RetakeImagenButton = ({ onPress = () => {} }) => {
+  return (
+    <TouchableOpacity
+      style={styles.sideButton}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Volver a tomar la foto"
+    >
+      <SymbolView
+        name={{ ios: 'arrow.counterclockwise', android: 'replay' }}
         size={38}
         tintColor={'white'}
       />
@@ -225,45 +266,94 @@ const ReturnCancelButton = ({ onPress = () => {} }) => {
 };
 
 const ConfirImageButton = ({ onPress = () => {} }) => {
-  const { primary } = useTheme();
-
   return (
     <TouchableOpacity
-      style={[
-        styles.shutterButton,
-        {
-          borderColor: primary,
-        },
-      ]}
+      style={[styles.shutterButton, { borderColor: CONFIRM_COLOR }]}
       onPress={onPress}
     >
-      <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={48} tintColor={primary} />
+      <SymbolView
+        name={{ ios: 'checkmark', android: 'check' }}
+        size={48}
+        tintColor={CONFIRM_COLOR}
+      />
     </TouchableOpacity>
   );
 };
 
+// ── Estilos ─────────────────────────────────────────────────────────────
+// Orden: base → permisos → botón volver → barra inferior → botones → selector de calidad.
 const styles = StyleSheet.create({
+  // Base
   container: {
     flex: 1,
     justifyContent: 'center',
   },
-  message: {
-    textAlign: 'center',
-    paddingBottom: 10,
-    paddingHorizontal: 16,
-  },
-  camera: {
+  fullScreen: {
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
   },
+
+  // Pantalla de permisos
+  permissionMessage: {
+    textAlign: 'center',
+    paddingBottom: 10,
+    paddingHorizontal: 16,
+  },
+  permissionButtonWrapper: {
+    marginHorizontal: 30,
+    marginTop: 10,
+  },
+
+  // Botón volver (top/left se calculan con safe area en el componente)
+  returnButton: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    zIndex: 10,
+  },
+
+  // Barra inferior (controles de la cámara y confirmación de foto)
+  bottomBar: {
+    position: 'absolute',
+    bottom: BOTTOM_OFFSET,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: SCREEN_PADDING_H,
+  },
+
+  // Botones de la barra
+  sideButton: {
+    width: SIDE_BUTTON_SIZE,
+    height: SIDE_BUTTON_SIZE,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shutterButton: {
+    width: SHUTTER_SIZE,
+    height: SHUTTER_SIZE,
+    borderRadius: SHUTTER_SIZE / 2,
+    borderWidth: 6,
+    borderColor: 'white', // Se sobreescribe en línea con el color del tema.
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  // Selector de calidad (flotando sobre la barra inferior)
   qualityContainer: {
     position: 'absolute',
-    // Encima de buttonContainer: bottom 30 + altura del obturador 68 + separación 16.
-    bottom: 114,
-    right: 32, // Mismo margen horizontal que buttonContainer.
+    bottom: BOTTOM_OFFSET + SHUTTER_SIZE + QUALITY_GAP,
+    right: SCREEN_PADDING_H,
     flexDirection: 'column',
     alignItems: 'flex-end',
     gap: 8,
@@ -287,55 +377,5 @@ const styles = StyleSheet.create({
   },
   qualityTextSelected: {
     fontWeight: 'bold',
-  },
-  confirmContainer: {
-    position: 'absolute',
-    bottom: 30,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  buttonContainer: {
-    position: 'absolute',
-    bottom: 30,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 32,
-  },
-  returnButton: {
-    position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    zIndex: 10,
-  },
-  sideButton: {
-    width: 50,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  thumbnail: {
-    width: 50,
-    height: 50,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: 'white',
-  },
-  shutterButton: {
-    alignSelf: 'center',
-    width: 68,
-    height: 68,
-    borderRadius: 32,
-    backgroundColor: 'white',
-    borderWidth: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });
