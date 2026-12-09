@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { savePhotoFile } from '@/helper/photo-storage';
+import { savePhotoFile } from '@/helpers/camera';
 import { tryCatch } from '@/utils/try-catch';
 
 /**

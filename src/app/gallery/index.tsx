@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReturnCancelButton } from '@/presentation/camera';
 import { PhotoGrid, PhotoViewer, useGallery } from '@/presentation/gallery';
 import { Spacing, ThemedText, ThemedView } from '@/presentation/theme';
-import type { StoredPhoto } from '@/helper/photo-storage';
+import type { StoredPhoto } from '@/helpers/camera';
 
 export default function GalleryScreen() {
   const router = useRouter();

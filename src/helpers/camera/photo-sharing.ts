@@ -1,6 +1,6 @@
 import * as Sharing from 'expo-sharing';
 
-import type { StoredPhoto } from '@/helper/photo-storage';
+import type { StoredPhoto } from './photo-storage';
 
 /**
  * Abre la hoja nativa de compartir con la foto.
