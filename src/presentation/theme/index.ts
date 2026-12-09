@@ -5,5 +5,6 @@ export { ThemedInputPass } from './components/themed-input-pass';
 export { ThemedLink } from './components/themed-link';
 export { ThemedText } from './components/themed-text';
 export { ThemedView } from './components/themed-view';
+export { Colors, Fonts, Spacing, BottomTabInset, MaxContentWidth, type ThemeColor } from './constants/theme';
 export { useColorScheme } from './hooks/use-color-scheme';
 export { useTheme } from './hooks/use-theme';

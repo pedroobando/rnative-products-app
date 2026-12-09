@@ -4,7 +4,7 @@ import { useTheme } from '@/presentation/theme/hooks/use-theme';
 import { Fonts, ThemeColor } from '../constants/theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'linkPrimaryBold' | 'code';
   themeColor?: ThemeColor;
 };
 
@@ -47,6 +47,12 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
+    color: '#3c87f7',
+  },
+  linkPrimaryBold: {
+    lineHeight: 30,
+    fontSize: 14,
+    fontWeight: 700,
     color: '#3c87f7',
   },
   code: {
