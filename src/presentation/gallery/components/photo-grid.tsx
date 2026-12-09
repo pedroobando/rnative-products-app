@@ -1,7 +1,7 @@
 import { FlatList, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 
-import type { StoredPhoto } from '@/helper/photo-storage';
+import type { StoredPhoto } from '@/helpers/camera';
 
 const NUM_COLUMNS = 3;
 

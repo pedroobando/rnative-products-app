@@ -3,8 +3,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { useRef, useState } from 'react';
 import { Alert, Linking, useWindowDimensions } from 'react-native';
 
-import { cropPhotoToRatio } from '@/helper/photo-crop';
-import { addWatermark } from '@/helper/photo-watermark';
+import { addWatermark, cropPhotoToRatio } from '@/helpers/camera';
 import { formatPhotoDate } from '@/utils/format-photo-date';
 import { tryCatch } from '@/utils/try-catch';
 

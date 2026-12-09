@@ -16,8 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ReturnCancelButton, cameraButtonStyles } from '@/presentation/camera';
-import type { StoredPhoto } from '@/helper/photo-storage';
-import { sharePhotoFile } from '@/helper/photo-sharing';
+import { sharePhotoFile, type StoredPhoto } from '@/helpers/camera';
 import { tryCatch } from '@/utils/try-catch';
 
 import { ZoomablePhoto } from './zoomable-photo';

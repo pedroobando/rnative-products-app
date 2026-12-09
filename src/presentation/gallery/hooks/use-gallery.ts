@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import { useFocusEffect } from 'expo-router';
 
-import { deleteStoredPhoto, listStoredPhotos, type StoredPhoto } from '@/helper/photo-storage';
+import { deleteStoredPhoto, listStoredPhotos, type StoredPhoto } from '@/helpers/camera';
 import { tryCatchSync } from '@/utils/try-catch';
 
 /**
