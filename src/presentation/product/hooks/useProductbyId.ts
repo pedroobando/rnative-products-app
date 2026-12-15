@@ -3,6 +3,7 @@ import { getProductById, updateCreateProduct } from '@/core/product';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
+import { useCameraStore } from '@/presentation/camera';
 import type { ProductFormValues } from '../schemas/product-form.schema';
 
 /** Payload que se guarda: los valores del formulario, con `id` solo en edición. */
@@ -22,6 +23,8 @@ export const useProductbyId = (productId: string) => {
     mutationFn: (data: SaveProductPayload) => updateCreateProduct(data),
 
     onSuccess(savedProduct) {
+      // Las fotos ya están subidas y guardadas en el producto: se vacía la selección temporal.
+      useCameraStore.getState().clearImages();
       queryClient.invalidateQueries({ queryKey: ['product', productId] });
       queryClient.invalidateQueries({ queryKey: ['products', 'infinite'] });
       // console.log(`Producto Guardado ${savedProduct?.title ?? ''} correctamente`);
