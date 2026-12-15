@@ -2,8 +2,34 @@
 
 Aplicación móvil de catálogo de productos construida con **Expo SDK 58**, **Expo Router** y **TypeScript**, siguiendo una arquitectura por capas (*core / presentation / app*).
 
-> Proyecto del curso de React Native. Estado actual: **autenticación completa** (login, registro, persistencia del token en SecureStore) + tema y estructura base. La API de productos está pendiente.
+> Proyecto del curso de React Native. Estado actual: **autenticación** (login y registro con persistencia del token en SecureStore), **listado y edición de productos** con paginación infinita, **cámara propia** con marca de agua, **galería local** de fotos e **subida de imágenes** de producto al servidor.
 > Incluye además el setup del **asistente de IA** que mantiene el código (pi + OpenCode Zen) → [🤖 Asistente de IA](#-asistente-de-ia-pi--opencode-zen).
+
+---
+
+## 📸 Capturas
+
+**Login** (iOS y Android):
+
+![Pantalla de login en iOS y Android](objetivo.png)
+
+**Listado de productos, edición y formulario** (Android e iOS):
+
+![Listado de productos y formulario de edición en Android e iOS](objetivo(1).png)
+
+---
+
+## ✨ Funcionalidades
+
+| Área | Qué hace |
+| --- | --- |
+| **Autenticación** | Login y registro (`/auth/login`, `/auth/register`), validación de sesión (`/auth/check-status`) y token guardado en SecureStore. |
+| **Productos** | Listado paginado (10 por página, scroll infinito, *pull to refresh*), detalle y edición, y alta de nuevos productos desde el botón `+`. |
+| **Formulario** | Validación con `react-hook-form` + `zod`: título, slug, descripción, precio, stock, tallas (`XS`–`XXL`) y género (`Kid`, `Men`, `Women`). |
+| **Imágenes de producto** | Las fotos tomadas o importadas se suben a `POST /files/product`; el servidor devuelve el nombre del fichero que se guarda en `images`. También se pueden quitar imágenes existentes. |
+| **Cámara** | Vista previa con `expo-camera`: disparo, cambio de cámara, flash/linterna, proporciones `1:1`, `3:4`, `9:16` y `Full`, recorte a la proporción elegida y confirmación/descarte de la foto. |
+| **Marca de agua** | Cada foto lleva el texto `camera-app <fecha>` en la esquina inferior derecha, dibujado con `@shopify/react-native-skia`. |
+| **Galería** | Cuadrícula de fotos guardadas en la carpeta privada de la app, visor con zoom, borrado, compartir (hoja nativa) e importación desde el rollo del móvil. |
 
 ---
 
@@ -45,7 +71,7 @@ cp .env.template .env
 ```bash
 EXPO_PUBLIC_STAGE=dev
 
-EXPO_PUBLIC_API_URL=dev
+EXPO_PUBLIC_API_URL=http://192.168.11.104:3000/api
 EXPO_PUBLIC_API_URL_IOS=http://localhost:3000/api
 EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 ```
@@ -80,8 +106,17 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 | React | `19.3.0` | UI |
 | TypeScript | `~6.0.3` | Tipado estricto (`strict: true`) |
 | Zustand | `^5.1.0` | Estado global (auth) |
+| TanStack React Query | `^5.108.4` | Caché y paginación infinita de productos |
 | Axios | `^1.21.1` | Cliente HTTP + interceptores |
+| react-hook-form + zod | `^7.92.0` / `^4.6.7` | Formularios y validación |
 | expo-secure-store | `~58.0.3` | Persistencia del token en el dispositivo |
+| expo-camera | `~58.0.14` | Vista previa y captura de fotos |
+| expo-image-picker | `~58.0.10` | Importar fotos del rollo del móvil |
+| expo-image-manipulator | `~58.0.16` | Recorte de fotos a la proporción elegida |
+| expo-file-system | `~58.0.17` | Almacenamiento privado de fotos |
+| expo-sharing | `~58.0.24` | Compartir fotos con la hoja nativa |
+| expo-audio | `~58.0.12` | Sonido del obturador |
+| @shopify/react-native-skia | `2.14.0` | Dibujo de la marca de agua sobre la foto |
 | expo-symbols | `~58.0.5` | Iconos SF Symbols (iOS) / Material (Android) |
 | expo-font | `~58.0.12` | Carga de las fuentes Kanit |
 | Reanimated | `4.7.1` | Animaciones |
@@ -96,7 +131,7 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 
 - [Bun](https://bun.sh) 1.x — **gestor de paquetes y runtime de comandos de este proyecto** (`bun install`, `bunx`)
 - [Node.js](https://nodejs.org) 20 LTS o superior (solo como runtime alternativo)
-- Expo Go **o** un development build (al usar librerías nativas como `expo-glass-effect` / Reanimated 4)
+- Expo Go **o** un development build (al usar librerías nativas como `expo-camera`, `@shopify/react-native-skia`, `expo-glass-effect` o Reanimated 4)
 - Xcode (iOS) / Android Studio (Android) solo si vas a compilar nativo
 
 ---
@@ -123,10 +158,11 @@ Detalle en [Antes de arrancar](#️-antes-de-arrancar-configura-el-env).
 
 ```bash
 bun run start      # Metro / dev server (equivalente a `expo start`)
-bun run android   # Abre en emulador Android
-bun run ios       # Abre en simulador iOS
-bun run web       # Abre en navegador (salida "server")
-bun run lint      # ESLint (expo lint)
+bun run android    # Abre en emulador Android
+bun run ios        # Abre en simulador iOS
+bun run web        # Abre en navegador
+bun run lint       # ESLint (expo lint)
+bun test           # Tests (tests/context7.test.ts)
 ```
 
 Comandos adicionales recomendados:
@@ -148,12 +184,13 @@ Archivo `.env` (ignorado por git), generado desde `.env.template`:
 ```bash
 EXPO_PUBLIC_STAGE=dev
 
-EXPO_PUBLIC_API_URL=dev
+EXPO_PUBLIC_API_URL=http://192.168.11.104:3000/api
 EXPO_PUBLIC_API_URL_IOS=http://localhost:3000/api
 EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 ```
 
 - Las variables con prefijo `EXPO_PUBLIC_` son visibles en el bundle cliente.
+- `EXPO_PUBLIC_STAGE=prod` usa `EXPO_PUBLIC_API_URL` para todas las plataformas; cualquier otro valor usa `..._IOS` / `..._ANDROID`.
 - `EXPO_PUBLIC_API_URL_IOS` apunta a `localhost` del simulador; en dispositivo físico usa la IP de tu máquina en la red local (`EXPO_PUBLIC_API_URL_ANDROID`).
 - **Cambia la IP de ejemplo por la de tu entorno** y reinicia el dev server.
 
@@ -163,42 +200,74 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 
 ```
 .
-├── app.json                     # Config Expo: plugins (router, splash, font, secure-store), experiments
+├── app.json                     # Config Expo: plugins (router, splash, font, camera, image-picker, secure-store, audio), experiments
 ├── AGENTS.md                    # Instrucciones del repo para agentes de IA
+├── objetivo.png / objetivo(1).png  # Capturas usadas en este README
 ├── .claude/settings.json        # Plugin oficial de Expo para Claude
 └── src/
     ├── app/                         # Rutas (Expo Router) — cada archivo es una pantalla
-    │   ├── _layout.tsx              # Layout raíz: fuentes, splash, ThemeProvider
+    │   ├── _layout.tsx              # Layout raíz: fuentes, splash, QueryClient, ThemeProvider
     │   ├── auth/
     │   │   ├── login/index.tsx      # Pantalla de login
-    │   │   └── register/index.tsx   # Pantalla de registro (placeholder)
+    │   │   └── register/index.tsx   # Pantalla de registro
+    │   ├── camera/index.tsx         # Cámara: captura, proporción, confirmación
+    │   ├── gallery/index.tsx        # Galería de fotos locales (visor, borrado, importación)
     │   └── (products-app)/
     │       ├── _layout.tsx          # Guard de sesión: checkStatus() + Redirect
-    │       └── (home)/index.tsx     # Home del area autenticada
+    │       ├── (home)/index.tsx     # Listado de productos + botón `+` para crear
+    │       └── product/[id].tsx     # Edición (`/product/:id`) y alta (`/product/new`)
     │
     ├── core/                        # Dominio: lógica de negocio, independiente de la UI
-    │   └── auth/
-    │       ├── actions/auth-actions.ts   # authLogin, authRegister, checkStatus
-    │       ├── api/productsApi.ts        # instancia de Axios + interceptor de token
-    │       ├── interface/iuser.interface.ts
+    │   ├── api/productsApi.ts       # Instancia de Axios compartida + interceptor de token
+    │   ├── auth/
+    │   │   ├── actions/auth-action.ts    # authLogin, authRegister, checkStatus
+    │   │   ├── interface/iuser.interface.ts
+    │   │   └── index.ts
+    │   └── product/
+    │       ├── actions/
+    │       │   ├── get-product-action.ts              # GET /products (paginado)
+    │       │   ├── get-product-by-id-actions.ts       # GET /products/:id
+    │       │   ├── update-create-product-action.ts    # POST /products · PATCH /products/:id
+    │       │   └── upload-product-image-action.ts     # POST /files/product
+    │       ├── interface/product.interface.ts
+    │       ├── utils/product-images.ts                # Conversión URL pública ↔ nombre de fichero
     │       └── index.ts
     │
     ├── helpers/                     # Adaptadores sobre APIs nativas
     │   ├── adapters/security-storage.adapter.ts  # SecureStore (setItem/getItem/deleteItem)
+    │   ├── camera/
+    │   │   ├── photo-crop.ts        # Recorte a la proporción elegida
+    │   │   ├── photo-storage.ts     # Guardar / listar / borrar fotos en documentDirectory/photos
+    │   │   ├── photo-watermark.ts   # Marca de agua con Skia
+    │   │   └── photo-sharing.ts     # Compartir con expo-sharing
     │   └── index.ts
     │
     ├── presentation/                # Capa de presentación
     │   ├── auth/
-    │   │   ├── components/logout-icon-button.tsx  # Botón de logout en el header
-    │   │   ├── index.ts
-    │   │   └── store/useAuthStore.ts    # Store Zustand (status, token, user)
-    │   └── theme/                        # Tokens, hooks y componentes Themed*
-    │       ├── components/{themed-text,themed-view,themed-input,themed-input-pass,themed-button,themed-link,hint-row,external-link}.tsx
-    │       ├── constants/theme.ts         # Colors, Fonts, Spacing
-    │       ├── hooks/{use-theme,use-color-scheme,use-color-scheme.web}.ts
-    │       └── index.ts
+    │   │   ├── components/logout-icon-button.tsx
+    │   │   ├── store/useAuthStore.ts    # Store Zustand (status, token, user)
+    │   │   └── index.ts
+    │   ├── camera/
+    │   │   ├── components/          # Botones: disparo, flash, cambiar cámara, proporción, confirmar, galería…
+    │   │   ├── hooks/use-camera.ts, use-save-photo.ts
+    │   │   ├── store/useCameraStore.ts  # Fotos seleccionadas para el producto en curso
+    │   │   └── index.tsx
+    │   ├── gallery/
+    │   │   ├── components/          # PhotoGrid, PhotoViewer, ZoomablePhoto, ImportPhotosButton
+    │   │   └── hooks/use-gallery.ts, use-import-photos.ts
+    │   ├── product/
+    │   │   ├── components/          # ProductList, ProductCard, ProductForm, ProductGallery, ChipGroup
+    │   │   ├── hooks/useProducts.ts, useProductbyId.ts
+    │   │   └── schemas/product-form.schema.ts
+    │   └── theme/                   # Tokens, hooks y componentes Themed*
+    │       ├── components/{themed-text,themed-view,themed-input,themed-input-pass,themed-button,themed-link,hint-row,external-link,camera-button}.tsx
+    │       ├── constants/theme.ts   # Colors, Fonts, Spacing
+    │       └── hooks/{use-theme,use-color-scheme,use-color-scheme.web}.ts
     │
-    ├── utils/try-catch.ts           # Helpers tryCatch / tryCatchSync (nunca lanzan)
+    ├── utils/                       # Funciones puras sin estado
+    │   ├── try-catch.ts             # tryCatch / tryCatchSync (nunca lanzan)
+    │   ├── format-photo-date.ts
+    │   └── hex-to-rgba.ts
     └── global.css
 ```
 
@@ -206,9 +275,11 @@ EXPO_PUBLIC_API_URL_ANDROID=http://192.168.1.104:3000/api
 
 - **Alias de import**: `@/` → `src/`, `@/assets/` → `assets/` (definidos en `tsconfig.json`).
 - Las pantallas viven en `src/app/`; componentes, hooks y utilidades **fuera** de `src/app/`.
+- Dependencias en una sola dirección: `app → presentation → core`. `core` nunca importa de `presentation`.
+- Cada feature expone su API pública en `index.ts` y se importa desde el barrel (`@/presentation/product`, `@/core/auth`).
 - El tema se consume siempre a través de `useTheme()` y los componentes `ThemedText` / `ThemedView`.
 - Las acciones de `core/` devuelven datos planos y delegan el manejo de errores en `tryCatch` (devuelve la tupla `[data, error]`).
-- Los adaptadores sobre APIs nativas viven en `src/helpers/` (p. ej. SecureStore) y exponen una API estática y asíncrona.
+- Los adaptadores sobre APIs nativas viven en `src/helpers/` y exponen una API estática o funciones asíncronas.
 
 ---
 
@@ -221,15 +292,18 @@ import { Link, router, useLocalSearchParams } from 'expo-router';
 
 router.push('/auth/login');
 router.replace('/(products-app)/(home)');
+router.push({ pathname: '/(products-app)/product/[id]', params: { id: 'new' } });
 ```
 
-- `src/app/_layout.tsx` es el `Stack` raíz: carga las fuentes **Kanit** (`KanitRegular`, `KanitThin`, `KanitBold`) con `expo-font`, oculta el splash cuando las fuentes están listas y envuelve la app en el `ThemeProvider` (claro/oscuro).
-- `src/app/(products-app)/_layout.tsx` define el `Stack` del área autenticada con el header de la home y el botón de logout (`LogoutIconButton`).
+- `src/app/_layout.tsx` es el `Stack` raíz: carga las fuentes **Kanit** (`KanitRegular`, `KanitThin`, `KanitBold`) con `expo-font`, oculta el splash cuando las fuentes están listas y envuelve la app en `QueryClientProvider` y `ThemeProvider` (claro/oscuro).
+- `src/app/(products-app)/_layout.tsx` define el `Stack` del área autenticada con el header "Productos" y el botón de logout (`LogoutIconButton`).
+- `src/app/(products-app)/product/[id].tsx` sirve para crear (`id = 'new'`) y editar (`id = <uuid>`) un producto.
+- `src/app/camera/` y `src/app/gallery/` son pantallas a pantalla completa fuera del área de productos.
 - `typedRoutes` está activado: las rutas son autocompletadas y verificadas por TypeScript.
 
 ---
 
-## Autenticación (implementado)
+## Autenticación
 
 Flujo actual en `src/core/auth` + `src/presentation/auth/store/useAuthStore.ts`:
 
@@ -242,7 +316,7 @@ Flujo actual en `src/core/auth` + `src/presentation/auth/store/useAuthStore.ts`:
 
 ### Registro
 
-`src/app/auth/register/index.tsx` → `authRegister(fullName, email, password)` → `POST /auth/register`. Tras el registro llama a `changeStatus()` (persiste el token) y redirige a `/(products-app)/(home)`.
+`src/app/auth/register/index.tsx` → `authRegister(fullName, email, password)` → `POST /auth/register`. Tras el registro llama a `changeStatus()` (persiste el token) y redirige a `/(products-app)/(home)`. Si la API devuelve error, muestra una `Alert`.
 
 ### Persistencia del token (SecureStore)
 
@@ -256,18 +330,65 @@ await SecureStorageAdapter.deleteItem('token');
 
 ### Cliente HTTP e interceptores
 
-`src/core/auth/api/productsApi.ts`:
+`src/core/api/productsApi.ts`:
 
 - Resuelve la `baseURL` desde el entorno: `EXPO_PUBLIC_API_URL` en `prod`, `EXPO_PUBLIC_API_URL_IOS` en iOS y `EXPO_PUBLIC_API_URL_ANDROID` en el resto.
 - **Interceptor de petición**: inyecta `Authorization: Bearer <token>` leyendo el token de SecureStore en cada petición.
 
 Pendientes (marcados con `TODO` en el código):
 
-- **Interceptores de respuesta**: normalizar errores y cerrar sesión ante `401`.
-- Endpoint y flujo de **register** pendientes de validar contra la API real.
-- **Guard de sesión**: `checkStatus()` solo valida el token en memoria; leerlo de SecureStore al arrancar la app.
-- **API de productos**: catálogo, listado y detalle.
+- **Interceptor de respuesta**: normalizar errores y cerrar sesión ante `401`.
+- **Guard de sesión**: `checkStatus()` usa el token que hay en memoria del store; leerlo de SecureStore al arrancar la app.
+- Validar el flujo de **register** contra la API real.
 - **Logout**: falta invalidar el refresh token en el backend (si aplica).
+
+---
+
+## Productos
+
+Acciones en `src/core/product/actions/` y hooks en `src/presentation/product/hooks/`:
+
+| Operación | Endpoint | Función / hook |
+| --- | --- | --- |
+| Listar (paginado, 10 por página) | `GET /products?limit&offset` | `getProducts` · `useProducts` (`useInfiniteQuery`) |
+| Detalle | `GET /products/:id` | `getProductById` · `useProductbyId` |
+| Crear | `POST /products` | `updateCreateProduct` (`id` ausente o `'new'`) |
+| Editar | `PATCH /products/:id` | `updateCreateProduct` |
+| Subir imagen | `POST /files/product` (multipart) | `uploadProductImage` |
+
+Detalles de implementación:
+
+- Las URLs públicas de las imágenes se construyen como `${API_URL}/files/product/<nombre>`. Al guardar, `toImageName()` convierte de nuevo a nombre de fichero.
+- En `handleSubmit` de `product/[id].tsx` se envía **la lista completa** de `images` (existentes menos las quitadas + fotos nuevas). Si se enviara solo lo nuevo, el `PATCH` borraría las demás.
+- Al guardar, cada foto local (`file://…`) se sube primero; si una subida falla, el producto **no** se guarda.
+- Precio y stock se convierten a número antes de enviarlos; `gender` vacío se omite porque la API no lo admite como `null`.
+
+---
+
+## Cámara y galería
+
+### Cámara (`src/app/camera`, `presentation/camera`, `helpers/camera`)
+
+- Pide permiso de cámara y muestra un mensaje específico si está denegado permanentemente.
+- Controles: disparo, cambio de cámara frontal/trasera, linterna, proporción de la foto y acceso a la galería.
+- Proporciones disponibles (`ASPECT_RATIO_OPTIONS`):
+
+  | Clave | Proporción | Resolución de captura |
+  | --- | --- | --- |
+  | `1:1` | cuadrada | `3060x3060` |
+  | `3:4` | retrato | `4080x3060` |
+  | `9:16` | vertical | `1080x1920` |
+  | `full` | pantalla completa | `4080x1888` |
+
+- La foto se captura con calidad `0.7`, sin sonido nativo (se reproduce `sound-camera-auto.wav` con `expo-audio`), se recorta a la proporción elegida y se le añade la marca de agua `camera-app <fecha>`.
+- Tras capturar, se muestra la foto para **confirmar** (se guarda) o **descartar**. Al confirmar en el flujo de producto, la foto se añade al `useCameraStore` y se devuelve a la pantalla anterior.
+
+### Galería (`src/app/gallery`, `presentation/gallery`)
+
+- Las fotos se guardan en `documentDirectory/photos` (privado de la app, **no** en la galería del sistema).
+- Cuadrícula ordenada de la más reciente a la más antigua.
+- Visor con zoom, borrado, compartir con la hoja nativa (`expo-sharing`, `image/jpeg`) y selección de la foto para el producto en curso (se añade a `useCameraStore`).
+- Botón para **importar** una o varias fotos del rollo del móvil (`expo-image-picker`, calidad original). Si el permiso se deniega de forma permanente, se ofrece abrir los ajustes.
 
 ---
 
@@ -286,7 +407,7 @@ const { primary } = useTheme();
 <ThemedText style={{ fontFamily: 'KanitBold', color: primary }}>Hola</ThemedText>;
 ```
 
-Componentes disponibles en `src/presentation/theme`: `ThemedText`, `ThemedView`, `ThemedInput`, `ThemedInputPass`, `ThemedButton`, `ThemedLink` (con soporte `dismissTo` para hacer pop en el Stack), además de `HintRow` y `ExternalLink`.
+Componentes disponibles en `src/presentation/theme`: `ThemedText`, `ThemedView`, `ThemedInput`, `ThemedInputPass`, `ThemedButton`, `ThemedLink` (con soporte `dismissTo` para hacer pop en el Stack), `CameraButton`, además de `HintRow` y `ExternalLink`.
 
 ---
 
@@ -298,6 +419,7 @@ bunx eas-cli build --platform ios           # build de producción
 bunx eas-cli submit                         # envío a las stores
 ```
 
+- Perfiles definidos en `eas.json`: `development` (development client, distribución interna), `preview` (interna) y `production` (autoincrement).
 - No existen carpetas `ios/` ni `android/`: se usan **Continuous Native Generation**. Nunca las edites a mano; configura el comportamiento nativo en `app.json` y *config plugins*.
 - Añadir librerías con código nativo exige un development build (`bunx expo run:ios|android` o `eas build --profile development`); Expo Go no las incluye.
 
@@ -325,6 +447,8 @@ El código de este repo se desarrolla con **[pi](https://github.com/earendil-wor
 
 Ambos están disponibles en el mismo provider, por lo que se pueden alternar sin cambiar de cuenta ni de backend.
 
+> 🧠 **Modelo usado para generar el código de este README y del proyecto:** `claude-haiku-5-5` (Claude Haiku 5.5, vía `opencode-go`).
+
 ### Configuración
 
 La configuración vive en el directorio de agente de pi (`~/.pi/agent/`), **fuera del repositorio**:
@@ -348,7 +472,7 @@ Cambiar de modelo puntualmente:
 ```bash
 pi --model opencode-go/claude-haiku-5-5      # subagente económico
 pi --model opencode-go/minimax-m3.1-flash    # principal
-pi --list-models                              # catálogo completo (27 modelos)
+pi --list-models                              # catálogo completo
 ```
 
 ### Extensiones instaladas
@@ -357,7 +481,7 @@ pi --list-models                              # catálogo completo (27 modelos)
 | --- | --- |
 | `pi-subagents` | Lanzar agentes especializados (Explore, Plan, general-purpose) y *workflows* deterministas |
 | `pi-web-access` | Búsqueda web y lectura de páginas/documentación |
-| `pi-mcp-adapter` | Conectar servidores MCP externos |
+| `pi-mcp-adapter` | Conectar servidores MCP externos (p. ej. Context7, configurado en `.pi/mcp.json`) |
 | `pi-todo-lite` | Plan de pasos visible para el usuario |
 | `ask-user-question` | Preguntas de opción múltiple para decisiones ambiguas |
 | `task-complete-notify` | Notificación de escritorio al terminar tareas largas |
@@ -366,6 +490,7 @@ pi --list-models                              # catálogo completo (27 modelos)
 
 - `AGENTS.md` (raíz) define las convenciones: **Bun como gestor de paquetes**, Expo Router, y la obligación de consultar la documentación versionada de Expo (`https://docs.expo.dev/versions/v58.0.0/`) en lugar de fiarse de la memoria.
 - `.claude/settings.json` habilita el **plugin oficial de Expo** para Claude Code.
+- `.pi/agents/claude.md` define el subagente `claude` (Claude Haiku 5.5).
 - Antes de dar una tarea por terminada hay que ejecutar `bun run lint` y `bunx tsc --noEmit`.
 
 ---
