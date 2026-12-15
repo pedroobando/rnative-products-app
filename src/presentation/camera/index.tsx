@@ -5,3 +5,4 @@
 export * from './components';
 export { useCamera } from './hooks/use-camera';
 export { useSavePhoto } from './hooks/use-save-photo';
+export { useCameraStore } from './store';

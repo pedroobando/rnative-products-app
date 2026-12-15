@@ -12,6 +12,7 @@ import {
   DEFAULT_ASPECT_RATIO,
   type AspectRatioKey,
 } from '../components/aspect-ratio-select-button';
+import { useCameraStore } from '../store';
 import { useSavePhoto } from './use-save-photo';
 
 // Calidad de compresión de la foto capturada (0 a 1).
@@ -35,6 +36,7 @@ export const useCamera = () => {
   // Ref síncrona: evita que dos pulsaciones seguidas lancen dos capturas antes de que el estado se actualice.
   const isTakingRef = useRef(false);
   const { savePhoto, isSaving } = useSavePhoto();
+  const addSelectedImage = useCameraStore((state) => state.addSelectedImage);
   // Sonido del obturador: el player se crea una vez y se reutiliza en cada captura.
   const shutterPlayer = useAudioPlayer(require('@/assets/sounds/sound-camera-auto.wav'));
 
@@ -102,8 +104,10 @@ export const useCamera = () => {
     }
   };
 
+  // Al cambiar de cámara se apaga la linterna: la frontal no tiene y el botón no debe mostrarla encendida.
   const flipFacing = () => {
     setFacing((current) => (current === 'back' ? 'front' : 'back'));
+    setTorchOn(false);
   };
 
   const toggleTorch = () => {
@@ -115,13 +119,15 @@ export const useCamera = () => {
     setSelectedImage(null);
   };
 
-  // Devuelve true si se guardó. Si no, la vista previa se mantiene para reintentar.
+  // Guarda la foto y la añade al store compartido.
   const confirmPhoto = async () => {
-    if (!selectedImage) return false;
+    if (!selectedImage) return;
 
-    const saved = await savePhoto(selectedImage);
-    if (saved) setSelectedImage(null);
-    return saved;
+    const stored = await savePhoto(selectedImage);
+    if (!stored) return;
+
+    addSelectedImage(stored.uri);
+    setSelectedImage(null);
   };
 
   return {

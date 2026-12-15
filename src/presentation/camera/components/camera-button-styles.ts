@@ -1,11 +1,18 @@
 import { StyleSheet } from 'react-native';
 
+// Distancia vertical de los botones superiores al borde seguro (safe area).
+export const TOP_BUTTON_OFFSET = 12;
+// Distancia horizontal de los botones superiores al borde seguro (volver, cerrar, flash).
+export const TOP_BUTTON_SIDE_OFFSET = 16;
+// Tamaño único de todos los botones superiores (volver, cerrar, flash).
+export const TOP_BUTTON_SIZE = 44;
+
 // Estilos compartidos por los botones de la cámara.
 export const cameraButtonStyles = StyleSheet.create({
   iconButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: TOP_BUTTON_SIZE,
+    height: TOP_BUTTON_SIZE,
+    borderRadius: TOP_BUTTON_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -48,9 +55,9 @@ export const cameraButtonStyles = StyleSheet.create({
   },
   returnButton: {
     position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: TOP_BUTTON_SIZE,
+    height: TOP_BUTTON_SIZE,
+    borderRadius: TOP_BUTTON_SIZE / 2,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.45)',

@@ -1,6 +1,8 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
+import { useCameraStore } from '@/presentation/camera';
 import { ProductForm, type ProductFormValues, useProductbyId } from '@/presentation/product';
 import { CameraButton, ThemedText, useTheme } from '@/presentation/theme';
 
@@ -16,6 +18,13 @@ const ProductScreen = () => {
 
   const { productQuery, productMutation } = useProductbyId(isNew ? '' : id);
   const product = productQuery.data;
+
+  // Las fotos temporales son de un solo producto: se vacían al entrar y al salir.
+  const clearImages = useCameraStore((state) => state.clearImages);
+  useEffect(() => {
+    clearImages();
+    return () => clearImages();
+  }, [id, clearImages]);
 
   const handleSubmit = (values: ProductFormValues) => {
     productMutation.mutate(

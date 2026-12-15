@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { deleteStoredPhoto, listStoredPhotos, type StoredPhoto } from '@/helpers/camera';
+import { useCameraStore } from '@/presentation/camera';
 import { tryCatchSync } from '@/utils/try-catch';
 
 /**
@@ -23,7 +24,10 @@ export function useGallery() {
     setIsLoading(false);
   }, []);
 
-  /** Borra una foto y refresca la lista. Devuelve `true` si se borró. */
+  /**
+   * Borra una foto del disco, la quita de las seleccionadas y refresca la lista.
+   * Devuelve `true` si se borró.
+   */
   const deletePhoto = useCallback(
     (photo: StoredPhoto): boolean => {
       const [, error] = tryCatchSync(() => deleteStoredPhoto(photo));
@@ -34,6 +38,8 @@ export function useGallery() {
         return false;
       }
 
+      // Evita dejar en el formulario de producto una URI que ya no existe.
+      useCameraStore.getState().removeSelectedImage(photo.uri);
       reload();
       return true;
     },

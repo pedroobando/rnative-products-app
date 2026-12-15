@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type IProduct, Gender, Size } from '@/core/product';
+import { useCameraStore } from '@/presentation/camera';
 import { ThemedButton, ThemedInput, useTheme } from '@/presentation/theme';
 
 import { ChipGroup } from './chip-group';
@@ -41,6 +42,8 @@ const GENDERS: { value: Gender; label: string }[] = [
 export const ProductForm = ({ initialProduct, onSubmit }: ProductFormProps) => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // Fotos nuevas tomadas en la cámara (añadidas con `confirmPhoto`), se muestran tras las del producto.
+  const selectedImages = useCameraStore((state) => state.selectedImages);
 
   // El formulario se monta con una `key` por producto desde la pantalla, así que
   // los valores iniciales se toman una sola vez desde las props.
@@ -69,7 +72,7 @@ export const ProductForm = ({ initialProduct, onSubmit }: ProductFormProps) => {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <ProductGallery images={initialProduct?.images ?? []} />
+        <ProductGallery images={[...(initialProduct?.images ?? []), ...selectedImages]} />
 
         <View style={styles.form}>
           <Controller
