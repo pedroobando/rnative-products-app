@@ -21,6 +21,10 @@ export type { ProductFormValues };
 interface ProductFormProps {
   /** Si se envía, el formulario se llena con sus datos (modo edición). Si no, está en blanco (modo nuevo). */
   initialProduct?: IProduct;
+  /** URLs de imágenes guardadas que el usuario ha quitado (se ocultan hasta guardar). */
+  removedImages?: string[];
+  /** Quita una imagen (guardada o nueva) de la galería. */
+  onRemoveImage?: (image: string) => void;
   onSubmit: (values: ProductFormValues) => void;
 }
 
@@ -39,7 +43,12 @@ const GENDERS: { value: Gender; label: string }[] = [
   { value: Gender.Women, label: 'Women' },
 ];
 
-export const ProductForm = ({ initialProduct, onSubmit }: ProductFormProps) => {
+export const ProductForm = ({
+  initialProduct,
+  removedImages = [],
+  onRemoveImage,
+  onSubmit,
+}: ProductFormProps) => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // Fotos nuevas tomadas en la cámara (añadidas con `confirmPhoto`), se muestran tras las del producto.
@@ -72,7 +81,13 @@ export const ProductForm = ({ initialProduct, onSubmit }: ProductFormProps) => {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <ProductGallery images={[...(initialProduct?.images ?? []), ...selectedImages]} />
+        <ProductGallery
+          images={[
+            ...(initialProduct?.images ?? []).filter((uri) => !removedImages.includes(uri)),
+            ...selectedImages,
+          ]}
+          onRemove={onRemoveImage}
+        />
 
         <View style={styles.form}>
           <Controller

@@ -1,5 +1,5 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { useCameraStore } from '@/presentation/camera';
@@ -22,21 +22,48 @@ const ProductScreen = () => {
   // Las fotos temporales son de un solo producto: se vacían al entrar y al salir.
   const clearImages = useCameraStore((state) => state.clearImages);
   const selectedImages = useCameraStore((state) => state.selectedImages);
+  const removeSelectedImage = useCameraStore((state) => state.removeSelectedImage);
+
+  // URLs de imágenes ya guardadas que el usuario ha quitado: se aplican al guardar.
+  // Guardadas con el `id` al que pertenecen: al cambiar de producto no se arrastran.
+  const [removed, setRemoved] = useState<{ forId: string; uris: string[] }>({
+    forId: '',
+    uris: [],
+  });
+  const removedImages = removed.forId === id ? removed.uris : [];
+
   useEffect(() => {
     clearImages();
     return () => clearImages();
   }, [id, clearImages]);
+
+  const removeImage = (uri: string) => {
+    if (selectedImages.includes(uri)) {
+      removeSelectedImage(uri);
+    } else {
+      setRemoved((prev) => {
+        const current = prev.forId === id ? prev.uris : [];
+        return current.includes(uri) ? prev : { forId: id, uris: [...current, uri] };
+      });
+    }
+  };
+
+  const resetRemoved = () => setRemoved({ forId: '', uris: [] });
 
   const handleSubmit = (values: ProductFormValues) => {
     productMutation.mutate(
       {
         ...values,
         id: isNew ? undefined : product?.id,
-        // Lista completa: las URLs existentes + las fotos nuevas (locales). Sin esto el PATCH borra las imágenes.
-        images: [...(product?.images ?? []), ...selectedImages],
+        // Lista completa: existentes (menos las quitadas) + fotos nuevas. Sin esto el PATCH borra las imágenes.
+        images: [
+          ...(product?.images ?? []).filter((uri) => !removedImages.includes(uri)),
+          ...selectedImages,
+        ],
       },
       {
         onSuccess: (savedProduct) => {
+          resetRemoved();
           if (isNew && savedProduct?.id) {
             // Pasa al modo edición del producto recién creado para evitar duplicados.
             router.replace(`/product/${savedProduct.id}`);
@@ -59,7 +86,7 @@ const ProductScreen = () => {
             headerRight: () => <CameraButton onPress={() => router.push('/camera')} />,
           }}
         />
-        <ProductForm key="new" onSubmit={handleSubmit} />
+        <ProductForm key="new" onRemoveImage={removeImage} onSubmit={handleSubmit} />
       </View>
     );
   }
@@ -90,7 +117,13 @@ const ProductScreen = () => {
           headerRight: () => <CameraButton onPress={() => router.push('/camera')} />,
         }}
       />
-      <ProductForm key={product.id} initialProduct={product} onSubmit={handleSubmit} />
+      <ProductForm
+        key={product.id}
+        initialProduct={product}
+        removedImages={removedImages}
+        onRemoveImage={removeImage}
+        onSubmit={handleSubmit}
+      />
     </View>
   );
 };
