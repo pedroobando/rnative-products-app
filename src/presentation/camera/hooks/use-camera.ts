@@ -1,5 +1,5 @@
-import { CameraType, CameraView, useCameraPermissions } from 'expo-camera';
 import { useAudioPlayer } from 'expo-audio';
+import { CameraType, CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { Alert, Linking, useWindowDimensions } from 'react-native';
 
@@ -7,7 +7,12 @@ import { addWatermark, cropPhotoToRatio } from '@/helpers/camera';
 import { formatPhotoDate } from '@/utils/format-photo-date';
 import { tryCatch } from '@/utils/try-catch';
 
-import { ASPECT_RATIO_OPTIONS, DEFAULT_ASPECT_RATIO, type AspectRatioKey } from '../components/aspect-ratio-select-button';
+import {
+  ASPECT_RATIO_OPTIONS,
+  DEFAULT_ASPECT_RATIO,
+  type AspectRatioKey,
+} from '../components/aspect-ratio-select-button';
+import { useCameraStore } from '../store';
 import { useSavePhoto } from './use-save-photo';
 
 // Calidad de compresión de la foto capturada (0 a 1).
@@ -19,7 +24,7 @@ const WATERMARK_PREFIX = 'camera-app';
  * Agrupa la lógica de la pantalla de cámara: permisos, captura, vista previa,
  * cambio de cámara y guardado en galería.
  */
-export function useCamera() {
+export const useCamera = () => {
   const [facing, setFacing] = useState<CameraType>('back');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isTaking, setIsTaking] = useState(false);
@@ -31,6 +36,7 @@ export function useCamera() {
   // Ref síncrona: evita que dos pulsaciones seguidas lancen dos capturas antes de que el estado se actualice.
   const isTakingRef = useRef(false);
   const { savePhoto, isSaving } = useSavePhoto();
+  const addSelectedImage = useCameraStore((state) => state.addSelectedImage);
   // Sonido del obturador: el player se crea una vez y se reutiliza en cada captura.
   const shutterPlayer = useAudioPlayer(require('@/assets/sounds/sound-camera-auto.wav'));
 
@@ -98,8 +104,10 @@ export function useCamera() {
     }
   };
 
+  // Al cambiar de cámara se apaga la linterna: la frontal no tiene y el botón no debe mostrarla encendida.
   const flipFacing = () => {
     setFacing((current) => (current === 'back' ? 'front' : 'back'));
+    setTorchOn(false);
   };
 
   const toggleTorch = () => {
@@ -111,12 +119,15 @@ export function useCamera() {
     setSelectedImage(null);
   };
 
+  // Guarda la foto y la añade al store compartido.
   const confirmPhoto = async () => {
     if (!selectedImage) return;
 
-    // Si no se pudo guardar, la vista previa se mantiene para reintentar.
-    const saved = await savePhoto(selectedImage);
-    if (saved) setSelectedImage(null);
+    const stored = await savePhoto(selectedImage);
+    if (!stored) return;
+
+    addSelectedImage(stored.uri);
+    setSelectedImage(null);
   };
 
   return {
@@ -141,4 +152,4 @@ export function useCamera() {
     confirmPhoto,
     isSaving,
   };
-}
+};

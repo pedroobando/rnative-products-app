@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ReturnCancelButton } from '@/presentation/camera';
+import { ReturnCancelButton, TOP_BUTTON_OFFSET, TOP_BUTTON_SIZE } from '@/presentation/camera';
 import { PhotoGrid, PhotoViewer, useGallery } from '@/presentation/gallery';
 import { Spacing, ThemedText, ThemedView } from '@/presentation/theme';
 import type { StoredPhoto } from '@/helpers/camera';
@@ -15,7 +15,7 @@ export default function GalleryScreen() {
   // Índice de la foto abierta en el visor; `null` = visor cerrado.
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
-  // Al borrar la última foto se cierra el visor (evita reabrirlo con un índice antiguo).
+  // Si no quedan fotos tras borrar, la galería cierra el visor (el índice del visor sólo lo ajusta PhotoViewer).
   const handleDelete = (photo: StoredPhoto) => {
     const deleted = deletePhoto(photo);
     if (deleted && photos.length === 1) setViewerIndex(null);
@@ -36,7 +36,7 @@ export default function GalleryScreen() {
       <PhotoGrid
         photos={photos}
         onPressPhoto={setViewerIndex}
-        contentPaddingTop={insets.top + Spacing.four + 44}
+        contentPaddingTop={insets.top + TOP_BUTTON_OFFSET + TOP_BUTTON_SIZE + Spacing.two}
       />
 
       <ReturnCancelButton onPress={() => router.back()} />

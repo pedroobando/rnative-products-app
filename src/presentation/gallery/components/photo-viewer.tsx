@@ -15,7 +15,7 @@ import { SymbolView } from 'expo-symbols';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ReturnCancelButton, cameraButtonStyles } from '@/presentation/camera';
+import { ReturnCancelButton, cameraButtonStyles, useCameraStore } from '@/presentation/camera';
 import { sharePhotoFile, type StoredPhoto } from '@/helpers/camera';
 import { tryCatch } from '@/utils/try-catch';
 
@@ -37,6 +37,7 @@ export const PhotoViewer = ({ photos, initialIndex, onClose, onDelete }: PhotoVi
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   // Con la foto ampliada se bloquea el swipe entre fotos.
   const [zoomed, setZoomed] = useState(false);
+  const addSelectedImage = useCameraStore((state) => state.addSelectedImage);
 
   // Índice válido aunque la lista haya cambiado (p. ej. tras borrar la última foto).
   const index = Math.min(currentIndex, photos.length - 1);
@@ -55,15 +56,28 @@ export const PhotoViewer = ({ photos, initialIndex, onClose, onDelete }: PhotoVi
         text: 'Eliminar',
         style: 'destructive',
         onPress: () => {
-          const isLastPhoto = index === photos.length - 1 && index > 0;
-          if (!onDelete(photo) || !isLastPhoto) return;
+          if (!onDelete(photo)) return;
 
-          // Se borró la última: mostrar la nueva última foto.
-          setCurrentIndex(index - 1);
-          listRef.current?.scrollToIndex({ index: index - 1, animated: false });
+          // Tras borrar, la siguiente foto ocupa su posición; si era la última, se muestra la nueva última.
+          // `photos` es la lista anterior al borrado, así que la nueva última posición es `length - 2`.
+          const newIndex = Math.min(index, photos.length - 2);
+          // Sin fotos restantes, la galería cierra el visor (ver gallery/index.tsx).
+          if (newIndex < 0) return;
+
+          setCurrentIndex(newIndex);
+          listRef.current?.scrollToIndex({ index: newIndex, animated: false });
         },
       },
     ]);
+  };
+
+  // Añade la foto abierta a las imágenes seleccionadas de la cámara (store compartido).
+  const onSelectPress = () => {
+    const photo = photos[index];
+    if (!photo) return;
+
+    addSelectedImage(photo.uri);
+    onClose();
   };
 
   const onSharePress = async () => {
@@ -122,6 +136,23 @@ export const PhotoViewer = ({ photos, initialIndex, onClose, onDelete }: PhotoVi
           >
             <SymbolView
               name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+              size={24}
+              tintColor="#FFFFFF"
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Seleccionar foto"
+            onPress={onSelectPress}
+            style={({ pressed }) => [
+              cameraButtonStyles.iconButton,
+              cameraButtonStyles.buttonOverlay,
+              pressed && cameraButtonStyles.buttonPressed,
+            ]}
+          >
+            <SymbolView
+              name={{ ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' }}
               size={24}
               tintColor="#FFFFFF"
             />

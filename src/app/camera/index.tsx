@@ -7,10 +7,14 @@ import {
   ASPECT_RATIO_OPTIONS,
   AspectRatioSelectButton,
   ChangeCameraButton,
+  CloseButton,
   ConfirmPhotoButton,
   FlashButton,
   GalleryCamaraButton,
   ReturnCancelButton,
+  TOP_BUTTON_OFFSET,
+  TOP_BUTTON_SIDE_OFFSET,
+  TOP_BUTTON_SIZE,
   TakePhotoCamButton,
   cameraButtonStyles,
   useCamera,
@@ -22,7 +26,8 @@ export default function CameraScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  // La pantalla sigue montada debajo de la galería: se pausa la vista previa al perder el foco.
+  // La pantalla sigue montada debajo de la galería: se pausa la vista previa al perder el foco
+  // o al revisar una foto tomada.
   const isFocused = useIsFocused();
   const {
     permission,
@@ -46,6 +51,7 @@ export default function CameraScreen() {
 
   // Proporción de la vista previa: igual a la de la foto; null = pantalla completa.
   const previewRatio = ASPECT_RATIO_OPTIONS.find((o) => o.key === aspectRatio)?.ratio ?? null;
+  const previewStyle = previewRatio ? { width: '100%' as const, aspectRatio: previewRatio } : styles.camera;
 
   if (!permission) {
     // Cargando permisos de cámara.
@@ -83,54 +89,70 @@ export default function CameraScreen() {
     );
   }
 
-  // ── Vista previa: foto tomada, confirmar o repetir ──
-  if (selectedImage) {
-    return (
-      <ThemedView style={styles.container}>
-        <View style={styles.previewArea}>
-          <ZoomablePhoto
-            uri={selectedImage}
-            style={previewRatio ? { width: '100%', aspectRatio: previewRatio } : styles.camera}
-          />
-        </View>
-
-        <ReturnCancelButton onPress={discardPhoto} />
-
-        <View style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
-          <ConfirmPhotoButton onPress={confirmPhoto} disabled={isSaving} />
-        </View>
-      </ThemedView>
-    );
-  }
-
   return (
     <View style={styles.container}>
+      {/* La cámara no se desmonta al revisar una foto: así no se reinicia al volver al visor. */}
       <View style={styles.previewArea}>
         <CameraView
           ref={cameraRef}
-          style={previewRatio ? { width: '100%', aspectRatio: previewRatio } : styles.camera}
+          style={previewStyle}
           facing={facing}
-          active={isFocused}
+          active={isFocused && !selectedImage}
           enableTorch={torchOn && facing === 'back'}
           pictureSize={pictureSize}
         />
       </View>
-      <View style={[styles.qualityPosition, { top: insets.top + 60 }]}>
-        <AspectRatioSelectButton value={aspectRatio} onChange={setAspectRatio} />
-      </View>
-      <View style={[styles.flashPosition, { top: insets.top + 12 }]}>
-        <FlashButton enabled={torchOn} onToggle={toggleTorch} disabled={facing === 'front'} />
-      </View>
-      <View style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
-        <GalleryCamaraButton onPress={() => router.push('/gallery')} />
 
-        <TakePhotoCamButton onPress={takePhoto} disabled={isTaking} />
+      {selectedImage ? (
+        // ── Revisión: foto tomada, confirmar o repetir ──
+        <View style={styles.reviewOverlay}>
+          <View style={styles.previewArea}>
+            <ZoomablePhoto uri={selectedImage} style={previewStyle} />
+          </View>
 
-        <ChangeCameraButton onPress={flipFacing} />
-      </View>
+          <ReturnCancelButton onPress={discardPhoto} />
+
+          <View style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
+            <ConfirmPhotoButton onPress={confirmPhoto} disabled={isSaving} />
+          </View>
+        </View>
+      ) : (
+        // ── Visor: botones de la cámara ──
+        <>
+          <View style={[styles.qualityPosition, { top: insets.top + QUALITY_TOP_OFFSET }]}>
+            <AspectRatioSelectButton value={aspectRatio} onChange={setAspectRatio} />
+          </View>
+          <View
+            style={[
+              styles.closePosition,
+              { top: insets.top + TOP_BUTTON_OFFSET, left: insets.left + TOP_BUTTON_SIDE_OFFSET },
+            ]}
+          >
+            <CloseButton onPress={() => router.back()} />
+          </View>
+          <View
+            style={[
+              styles.flashPosition,
+              { top: insets.top + TOP_BUTTON_OFFSET, right: insets.right + TOP_BUTTON_SIDE_OFFSET },
+            ]}
+          >
+            <FlashButton enabled={torchOn} onToggle={toggleTorch} disabled={facing === 'front'} />
+          </View>
+          <View style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
+            <GalleryCamaraButton onPress={() => router.push('/gallery')} />
+
+            <TakePhotoCamButton onPress={takePhoto} disabled={isTaking} />
+
+            <ChangeCameraButton onPress={flipFacing} />
+          </View>
+        </>
+      )}
     </View>
   );
 }
+
+// Selector de proporción justo debajo de la fila de botones superiores.
+const QUALITY_TOP_OFFSET = TOP_BUTTON_OFFSET + TOP_BUTTON_SIZE + Spacing.two;
 
 const styles = StyleSheet.create({
   container: {
@@ -153,6 +175,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#000000',
   },
+  // Cubre la cámara con la revisión de la foto tomada.
+  reviewOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: '#000000',
+  },
   controls: {
     position: 'absolute',
     left: 0,
@@ -172,8 +203,10 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
   },
+  closePosition: {
+    position: 'absolute',
+  },
   flashPosition: {
     position: 'absolute',
-    right: Spacing.four,
   },
 });
