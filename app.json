@@ -66,6 +66,12 @@
           "barcodeScannerEnabled": true
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite a $(PRODUCT_NAME) acceder a tus fotos para importarlas en la app."
+        }
+      ],
       "expo-secure-store",
       "expo-audio"
     ],

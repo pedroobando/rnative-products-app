@@ -24,7 +24,9 @@ const toStoredPhoto = (file: File): StoredPhoto => ({
 export async function savePhotoFile(sourceUri: string): Promise<StoredPhoto> {
   ensurePhotosDirectory();
 
-  const destination = new File(photosDirectory, `photo-${Date.now()}.jpg`);
+  // Sufijo aleatorio: varias fotos importadas en el mismo milisegundo no deben pisarse.
+  const suffix = Math.random().toString(36).slice(2, 8);
+  const destination = new File(photosDirectory, `photo-${Date.now()}-${suffix}.jpg`);
   await new File(sourceUri).copy(destination);
 
   return toStoredPhoto(destination);
