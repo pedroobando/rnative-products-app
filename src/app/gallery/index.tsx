@@ -3,15 +3,27 @@ import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ReturnCancelButton, TOP_BUTTON_OFFSET, TOP_BUTTON_SIZE } from '@/presentation/camera';
-import { PhotoGrid, PhotoViewer, useGallery } from '@/presentation/gallery';
+import {
+  ReturnCancelButton,
+  TOP_BUTTON_OFFSET,
+  TOP_BUTTON_SIDE_OFFSET,
+  TOP_BUTTON_SIZE,
+} from '@/presentation/camera';
+import {
+  ImportPhotosButton,
+  PhotoGrid,
+  PhotoViewer,
+  useGallery,
+  useImportPhotos,
+} from '@/presentation/gallery';
 import { Spacing, ThemedText, ThemedView } from '@/presentation/theme';
 import type { StoredPhoto } from '@/helpers/camera';
 
 export default function GalleryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { photos, deletePhoto } = useGallery();
+  const { photos, deletePhoto, reload } = useGallery();
+  const { importPhotos, isImporting } = useImportPhotos(reload);
   // Índice de la foto abierta en el visor; `null` = visor cerrado.
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
@@ -22,11 +34,21 @@ export default function GalleryScreen() {
     return deleted;
   };
 
+  const importButton = (
+    <ImportPhotosButton
+      onPress={importPhotos}
+      disabled={isImporting}
+      top={insets.top + TOP_BUTTON_OFFSET}
+      right={insets.right + TOP_BUTTON_SIDE_OFFSET}
+    />
+  );
+
   if (photos.length === 0) {
     return (
       <ThemedView style={styles.empty}>
         <ThemedText themeColor="textSecondary">Todavía no hay fotos.</ThemedText>
         <ReturnCancelButton onPress={() => router.back()} />
+        {importButton}
       </ThemedView>
     );
   }
@@ -40,6 +62,7 @@ export default function GalleryScreen() {
       />
 
       <ReturnCancelButton onPress={() => router.back()} />
+      {importButton}
 
       {viewerIndex !== null && (
         <PhotoViewer
