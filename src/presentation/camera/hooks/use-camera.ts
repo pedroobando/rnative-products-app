@@ -1,5 +1,5 @@
-import { CameraType, CameraView, useCameraPermissions } from 'expo-camera';
 import { useAudioPlayer } from 'expo-audio';
+import { CameraType, CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { Alert, Linking, useWindowDimensions } from 'react-native';
 
@@ -7,7 +7,11 @@ import { addWatermark, cropPhotoToRatio } from '@/helpers/camera';
 import { formatPhotoDate } from '@/utils/format-photo-date';
 import { tryCatch } from '@/utils/try-catch';
 
-import { ASPECT_RATIO_OPTIONS, DEFAULT_ASPECT_RATIO, type AspectRatioKey } from '../components/aspect-ratio-select-button';
+import {
+  ASPECT_RATIO_OPTIONS,
+  DEFAULT_ASPECT_RATIO,
+  type AspectRatioKey,
+} from '../components/aspect-ratio-select-button';
 import { useSavePhoto } from './use-save-photo';
 
 // Calidad de compresión de la foto capturada (0 a 1).
@@ -19,7 +23,7 @@ const WATERMARK_PREFIX = 'camera-app';
  * Agrupa la lógica de la pantalla de cámara: permisos, captura, vista previa,
  * cambio de cámara y guardado en galería.
  */
-export function useCamera() {
+export const useCamera = () => {
   const [facing, setFacing] = useState<CameraType>('back');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isTaking, setIsTaking] = useState(false);
@@ -111,12 +115,13 @@ export function useCamera() {
     setSelectedImage(null);
   };
 
+  // Devuelve true si se guardó. Si no, la vista previa se mantiene para reintentar.
   const confirmPhoto = async () => {
-    if (!selectedImage) return;
+    if (!selectedImage) return false;
 
-    // Si no se pudo guardar, la vista previa se mantiene para reintentar.
     const saved = await savePhoto(selectedImage);
     if (saved) setSelectedImage(null);
+    return saved;
   };
 
   return {
@@ -141,4 +146,4 @@ export function useCamera() {
     confirmPhoto,
     isSaving,
   };
-}
+};

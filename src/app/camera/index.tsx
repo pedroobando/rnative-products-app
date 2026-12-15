@@ -44,6 +44,12 @@ export default function CameraScreen() {
     isSaving,
   } = useCamera();
 
+  // Guarda la foto y, si sale bien, vuelve a la pantalla desde la que se abrió la cámara.
+  const handleConfirm = async () => {
+    const saved = await confirmPhoto();
+    if (saved) router.back();
+  };
+
   // Proporción de la vista previa: igual a la de la foto; null = pantalla completa.
   const previewRatio = ASPECT_RATIO_OPTIONS.find((o) => o.key === aspectRatio)?.ratio ?? null;
 
@@ -97,7 +103,7 @@ export default function CameraScreen() {
         <ReturnCancelButton onPress={discardPhoto} />
 
         <View style={[styles.controls, { bottom: insets.bottom + Spacing.four }]}>
-          <ConfirmPhotoButton onPress={confirmPhoto} disabled={isSaving} />
+          <ConfirmPhotoButton onPress={handleConfirm} disabled={isSaving} />
         </View>
       </ThemedView>
     );
