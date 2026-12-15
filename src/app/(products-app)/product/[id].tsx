@@ -21,6 +21,7 @@ const ProductScreen = () => {
 
   // Las fotos temporales son de un solo producto: se vacían al entrar y al salir.
   const clearImages = useCameraStore((state) => state.clearImages);
+  const selectedImages = useCameraStore((state) => state.selectedImages);
   useEffect(() => {
     clearImages();
     return () => clearImages();
@@ -28,7 +29,12 @@ const ProductScreen = () => {
 
   const handleSubmit = (values: ProductFormValues) => {
     productMutation.mutate(
-      { ...values, id: isNew ? undefined : product?.id },
+      {
+        ...values,
+        id: isNew ? undefined : product?.id,
+        // Lista completa: las URLs existentes + las fotos nuevas (locales). Sin esto el PATCH borra las imágenes.
+        images: [...(product?.images ?? []), ...selectedImages],
+      },
       {
         onSuccess: (savedProduct) => {
           if (isNew && savedProduct?.id) {

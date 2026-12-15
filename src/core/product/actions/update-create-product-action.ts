@@ -13,7 +13,8 @@ export const updateCreateProduct = async (product: ProductPayload) => {
     // `gender` puede llegar null desde el formulario: la API no lo acepta.
     gender: product.gender ?? undefined,
     // Fotos locales → se suben; URLs existentes → nombre de fichero.
-    images: await resolveImages(product.images ?? []),
+    // Sin `images` en el payload no se toca la galería (undefined no se serializa en JSON).
+    images: product.images ? await resolveImages(product.images) : undefined,
   };
 
   if (data.id && data.id !== 'new') {

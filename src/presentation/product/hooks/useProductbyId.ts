@@ -7,7 +7,7 @@ import { useCameraStore } from '@/presentation/camera';
 import type { ProductFormValues } from '../schemas/product-form.schema';
 
 /** Payload que se guarda: los valores del formulario, con `id` solo en edición. */
-export type SaveProductPayload = ProductFormValues & { id?: string };
+export type SaveProductPayload = ProductFormValues & { id?: string; images?: string[] };
 
 export const useProductbyId = (productId: string) => {
   const queryClient = useQueryClient();
